@@ -44,7 +44,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
 #sp div{position:relative;text-align:center;opacity:0;transform:translateY(22px);transition:opacity .35s,transform .45s cubic-bezier(.2,.8,.2,1)}#sp.go div{opacity:1;transform:none}
 #sp p{font-size:15px}#sp strong{display:block;font-size:34px;line-height:1.25}#sp span{position:absolute;right:16px;bottom:calc(18px + env(safe-area-inset-bottom,0px));font-size:14px}
 </style>
-<div id="sp" aria-label="オープニング"><svg class="rg" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="30" fill="#0a43a6"/><circle cx="50" cy="50" r="19" fill="#1b61da"/></svg><svg class="lf" viewBox="0 0 360 312" aria-hidden="true"><path d="M20 301H340" stroke="#fff" stroke-width="3" stroke-linecap="round"/><g id="lf"></g></svg><div><p>ウェイトリフティング部</p><strong>トレーニング予約</strong></div><span>タップで進む</span></div>
+<div id="sp" aria-label="オープニング"><svg class="rg" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="30" fill="#0a43a6"/><circle cx="50" cy="50" r="19" fill="#1b61da"/></svg><svg class="lf" viewBox="0 0 360 312" aria-hidden="true"><path d="M20 301H340" stroke="#fff" stroke-width="3" stroke-linecap="round"/><g id="lf"></g></svg><div><p>三和酒類ウェイトリフティング部</p><strong>トレーニング予約</strong></div><span>タップで進む</span></div>
 <script>
 { /* オープニング：床から頭上まで挙げる */
 const sp=document.getElementById('sp'),lf=document.getElementById('lf'),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -83,7 +83,7 @@ section{display:grid;gap:16px}
 </style>
 <header>
   <svg class="plate" viewBox="0 0 300 300" aria-hidden="true"><circle cx="150" cy="150" r="146" fill="#2f72e6"/><circle cx="150" cy="150" r="118" fill="none" stroke="#0a43a6" stroke-width="10"/><circle cx="150" cy="150" r="52" fill="#0a43a6"/><circle cx="150" cy="150" r="22" fill="#dce8ff"/><g fill="#0a43a6"><circle cx="150" cy="66" r="13"/><circle cx="222" cy="192" r="13"/><circle cx="78" cy="192" r="13"/></g></svg>
-  <div class="w top"><h1><small>ウェイトリフティング部　デモ版</small>トレーニング予約</h1><button id="me">名前を選ぶ</button></div>
+  <div class="w top"><h1><small>三和酒類ウェイトリフティング部　デモ版</small>トレーニング予約</h1><button id="me">名前を選ぶ</button></div>
   <div id="strip"></div>
 </header>
 <nav aria-label="画面"><div class="w" id="nav"></div></nav>
@@ -232,7 +232,7 @@ book(){const a=on(day),t=today(),l=lastOf(day),k=lockOf(day);
   ${ns.map(n=>`<div class="box y"><b>${n.stop?'利用停止　':''}${esc(n.title)}</b>${n.s?`<span>${esc(n.s)}〜${esc(n.e||'')}</span>`:''}<span class="s">${esc(n.body)}</span></div>`).join('')}
   ${k?.plan&&!k.lastAt?`<div class="box y"><b>${esc(k.plan)}に施錠予定</b><span class="s">${esc(nm(k.planBy))}さんが登録。この時刻以降に使う人は連絡してください。</span></div>`:''}
   ${k?.lastAt?`<div class="box"><span class="s">施錠の記録</span><span class="big">${esc(k.lastAt)}</span><span>${esc(nm(k.last))}さんが最終退館</span></div>`:l?`<div class="box"><span class="s">${day<t?'予約上の最終退館':'最終退館の予定'}</span><span class="big">${l.e==='23:59'?'未定':esc(l.e)}</span><span>${esc(whoT(l))}${day<t?'':'が戸締り'}</span></div>`:''}
-  ${weekend(day)?`<div class="box"><b>土日の利用</b><span class="s">事前の申請が必要です。</span><button class="b" data-a="tab" data-k="info">案内を見る</button></div>`:''}</div></div>`},
+  ${weekend(day)?`<div class="box"><b>土日の利用</b><span class="s">入門予定届を事前に申請します。</span><button class="b" data-a="tab" data-k="info">案内を見る</button></div>`:''}</div></div>`},
 my(){if(!my())return need();const seg=`<h2>${esc(my().name)}さんのページ</h2><div class="seg t3"><button data-a="mv" data-k="res" aria-pressed="${mv==='res'}">予約</button><button data-a="mv" data-k="log" aria-pressed="${mv==='log'}">記録</button><button data-a="mv" data-k="rank" aria-pressed="${mv==='rank'}">ランキング</button></div>`;if(mv==='log')return seg+logView();if(mv==='rank')return seg+rankView();const t=today(),a=S.bookings.filter(b=>b.m===me&&b.st!=='cancel').sort((p,c)=>(p.date+p.s).localeCompare(c.date+c.s)),up=a.filter(b=>b.date>t||b.date===t&&!b.out&&end(b)>now()),past=a.filter(b=>!up.includes(b)).reverse(),mo=past.filter(b=>b.date.slice(0,7)===t.slice(0,7)),h=mo.reduce((s,b)=>s+(b.e?mi(b.e)-mi(b.s):0),0)/60;
   return seg+`<div class="nums"><div><span>今月の利用</span><b>${mo.length}回</b></div><div><span>今月の合計</span><b>${Math.round(h*10)/10}時間</b></div><div><span>これから</span><b>${up.length}件</b></div></div>
   <div class="hd"><h3>これからの予約</h3><button class="b p" data-a="new">予約を入れる</button></div><div class="li">${up.map(b=>bk(b,1)).join('')||'<p class="s">これからの予約はありません</p>'}</div>
@@ -325,7 +325,7 @@ function bform(b){
     if(!dd||!S0||!E0)return;const w=[],k=lockOf(dd),c=cfg(),n=closed(dd,S0,E0),pk=Math.max(0,...[...Array(96)].map((_,i)=>hm(i*15)).filter(t=>t>=S0&&t<E0).map(t=>on(dd).filter(x=>x.id!==b?.id&&x.s<=t&&end(x)>t).length));
     if(n)w.push(['y',`利用停止：${n.title}`]);if(k?.plan&&E0>k.plan)w.push(['y',`${k.plan}に施錠予定です。${nm(k.planBy)}さんに連絡してください。`]);
     if(dd===today()&&now()>c.deadline)w.push(['y',`当日の目安 ${c.deadline} を過ぎています。施錠担当にも直接連絡してください。`]);
-    if(c.cap&&pk+1>c.cap)w.push(['y',`人数の目安（${c.cap}人）を超えます。`]);if(weekend(dd))w.push(['','土日は事前の申請が必要です。']);
+    if(c.cap&&pk+1>c.cap)w.push(['y',`人数の目安（${c.cap}人）を超えます。`]);if(weekend(dd))w.push(['','土日は入門予定届の事前申請が必要です。']);
     const o=on(dd).filter(x=>x.id!==b?.id);if(E0>(o.map(end).sort().pop()||''))w.push(['','この予約が最終退館になります。戸締りをお願いします。']);
     w.push(['',pk?`この時間は最大${pk}人の予約が入っています。`:'この時間の予約はほかにありません。']);$('#bw').innerHTML=w.map(([y,t])=>`<div class="box ${y}">${esc(t)}</div>`).join('')};
   const keep=()=>{const a=$('#bs').value,z=$('#be').value;return a&&z&&z>a?mi(z)-mi(a):60};let du=keep();
@@ -439,7 +439,7 @@ const refresh=()=>{if(document.activeElement?.id==='mq'){$('#ml').innerHTML=ml()
 let cur=today();setInterval(()=>{if(today()!==cur){if(day===cur)day=today();cur=today()}if(ready&&!$('#dlg').open&&!typing()&&['book','lock'].includes(tab))draw()},60000);
 draw();
 
-const KEY='gym-demo-v2',T0=today();
+const KEY='gym-demo-v3',T0=today();
 const NM='青空 一郎,白浜 健,緑川 翔,赤峰 大和,黒瀬 蓮,金城 樹,銀林 湊,星野原 優,月岡 楓,海老沢 葵,山吹 陽菜,川霧 結,森園 匠,風間野 凛,雪村 蒼,花巻 直人,岩清水 亮,竹ノ内 誠,桜庭 美咲,松風 悠真'.split(',');
 function seed(){const id=i=>'d'+i;S.members=NM.map((n,i)=>({id:id(i),name:n,role:['admin','manager','lock','lock'][i]||'member',edu:i%4===3?'未確認':'済',on:i!==19}));
   const P=[[1,'17:00','19:00'],[2,'17:30','18:30'],[4,'17:30','18:30'],[5,'18:00','20:00'],[6,'17:15','18:15'],[7,'17:30','19:00'],[8,'19:00','20:00'],[9,'17:30','18:30'],[10,'17:00','18:00'],[12,'17:30','18:30'],[14,'18:30','20:00']];S.bookings=[];S.locks=[];
@@ -448,7 +448,7 @@ function seed(){const id=i=>'d'+i;S.members=NM.map((n,i)=>({id:id(i),name:n,role
     if(n<0){const l=on(d).sort((a,b)=>b.e.localeCompare(a.e))[0];S.locks.push({id:d,last:l.m,lastAt:l.e,note:''})}}
   let w=add(T0,9);while(weekend(w))w=add(w,1);
   S.notices=[{id:'n1',title:'照明の点検（例）',body:'点検のため、夕方まで使用できません。',from:w,to:w,s:'09:00',e:'17:00',stop:true}];
-  S.rules=[['利用の連絡','開始・終了の予定時刻を、当日16時ごろまでに登録します。'],['退館と戸締り','最後に帰る人が戸締りをします。先に帰る人も、退館前に施錠の状態を確認します。'],['土日・休日の利用','事前の申請が必要です。'],['器具の使い方','プレートは使用後にラックへ戻します。\nデッドリフトは専用のマットを使います。']].map(([title,body],i)=>({id:'r'+i,n:i+1,title,body,src:'デモ用の文章'}));
+  S.rules=[['利用の連絡','開始・終了の予定時刻を、当日16時ごろまでに登録します。'],['退館と戸締り','最後に帰る人が戸締りをします。先に帰る人も、退館前に施錠の状態を確認します。'],['土日・休日の利用','入門予定届を事前に申請します。'],['器具の使い方','プレートは使用後にラックへ戻します。\nデッドリフトは専用のマットと器具を使います。\nヨガマットは土足禁止です。\nベルトとストラップは共用です。'],['給水機','空のタンクは決められた場所に置きます。\nできるだけ自分の水筒やシェイカーを使い、紙コップは持ち帰ります。\n移動した場合は、3分待ってからコンセントを差し込みます。']].map(([title,body],i)=>({id:'r'+i,n:i+1,title,body,src:'実際の利用ルール（鍵の場所などは省略）'}));
   S.settings=[{id:'app',deadline:'16:00',cap:0,max:300,checks:['自分以外に残っている人がいない','出入口を施錠した','シャッターが閉まっている','警備をかけた','鍵を返却した']}];
   me='d0';S.logs=sample().map(l=>({...l,at:l.date}));
   const W=[['ベンチプレス','胸',[0,95,60,110,82.5,35,75,100,40,67.5,45,87.5,120,72.5,90,62.5]],['スクワット','脚',[0,130,85,150,110,55,95,140,65,90,70,120,160,0,125,0]],['デッドリフト','背中',[0,150,100,180,130,70,120,165,80,0,90,140,190,125,145,0]],['ミリタリープレス','肩',[0,60,35,65,0,0,45,62.5,0,42.5,0,50,70]],['クリーン＆ジャーク','全身',[0,85,0,100,0,40,0,90,0,0,0,0,105]],['スナッチ','全身',[0,65,0,80,0,30,0,70,0,0,0,0,82.5]]],mo=T0.slice(0,7),pv=add(mo+'-01',-9);
@@ -458,7 +458,7 @@ function seed(){const id=i=>'d'+i;S.members=NM.map((n,i)=>({id:id(i),name:n,role
 const keep=()=>{try{localStorage.setItem(KEY,JSON.stringify({S,me}))}catch{}};
 try{const o=JSON.parse(localStorage.getItem(KEY));if(!o?.S?.members?.length)throw 0;Object.assign(S,o.S);if(!S.ranks.length)throw 0;me=o.me}catch{seed()}
 const put0=put,del0=del;put=async(...a)=>{await put0(...a);keep()};del=async(...a)=>{await del0(...a);keep()};
-$('#msg').innerHTML='<div class="w dm"><span>デモ版：名前と予約は架空です。入力はこの端末だけに残ります。</span><button id="rs">最初に戻す</button></div>';
+$('#msg').innerHTML='<div class="w dm"><span>デモ版：名前・予約・記録は架空です。入力はこの端末だけに残ります。</span><button id="rs">最初に戻す</button></div>';
 $('#rs').onclick=async()=>{await window.__open();seed();ob={done:false,home:'',push:'',nt:{start:1,last:1,lock:1,news:1}};saveOb();keep();day=today();lp='';mv='res';tab='book';draw();scrollTo(0,0);obOpen(0)};
 ready=true;draw();start();
 
