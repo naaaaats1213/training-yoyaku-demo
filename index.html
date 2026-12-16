@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>トレーニング予約 デモ版</title>
+<meta name="description" content="トレーニングルームの予約・施錠・記録をまとめるアプリのデモ版です。">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#0b4fc4">
+<meta name="apple-mobile-web-app-title" content="トレーニング予約">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta property="og:title" content="トレーニング予約 デモ版">
+<meta property="og:description" content="トレーニングルームの予約アプリのデモ版です。">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#081428);--ink:light-dark(#0a1f44,#eaf1ff);--sub:light-dark(#4a5c7d,#a9bbdc);--blue:light-dark(#0b4fc4,#3f82f5);--field:light-dark(#0b4fc4,#0a3a94);--field2:light-dark(#0a43a6,#0d48b5);--tint:light-dark(#e6effd,#11264a);--line:light-dark(#c9d7ee,#26406d);--yel:#ffd21f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px;overflow-x:hidden;overscroll-behavior-x:none}body,#ob,dialog{overscroll-behavior-x:none}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "BIZ UDPGothic","Hiragino Sans","Noto Sans CJK JP",sans-serif;overflow-x:clip;padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+.w{max-width:1080px;margin:auto;padding-inline:16px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;padding:0}
+:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+h1,h2,h3,p{margin:0}h2{font-size:22px;line-height:1.3}h3{font-size:17px}
+.b{min-height:48px;padding:0 18px;border-radius:8px;font-weight:700;background:var(--tint);color:var(--ink)}
+.b.p{background:var(--field);color:#fff}.b.o{background:none;border:2px solid var(--line)}.b.y{background:var(--yel);color:#0a1f44}
+.b:disabled{opacity:.45;cursor:default}
+.s{color:var(--sub);font-size:14px}
+svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#sp{position:fixed;inset:0;z-index:30;background:#0b4fc4;color:#fff;display:grid;place-content:center;justify-items:center;overflow:hidden;cursor:pointer;transition:transform .45s cubic-bezier(.7,0,.3,1)}
+#sp.up{transform:translateY(-101%)}#sp .rg{position:absolute;width:150vmax;height:150vmax;left:50%;top:50%;margin:-75vmax;pointer-events:none}
+#sp .rg circle{transform:scale(0);transform-origin:50% 50%;transition:transform 1s cubic-bezier(.2,.8,.2,1)}#sp.go .rg circle{transform:none}
+#sp svg.lf{width:min(86vw,52vh,420px);position:relative;overflow:visible}
+#sp div{position:relative;text-align:center;opacity:0;transform:translateY(22px);transition:opacity .35s,transform .45s cubic-bezier(.2,.8,.2,1)}#sp.go div{opacity:1;transform:none}
+#sp p{font-size:15px}#sp strong{display:block;font-size:34px;line-height:1.25}#sp span{position:absolute;right:16px;bottom:calc(18px + env(safe-area-inset-bottom,0px));font-size:14px}
+</style>
+<div id="sp" aria-label="オープニング"><svg class="rg" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="30" fill="#0a43a6"/><circle cx="50" cy="50" r="19" fill="#1b61da"/></svg><svg class="lf" viewBox="0 0 360 312" aria-hidden="true"><path d="M20 301H340" stroke="#fff" stroke-width="3" stroke-linecap="round"/><g id="lf"></g></svg><div><p>ウェイトリフティング部</p><strong>トレーニング予約</strong></div><span>タップで進む</span></div>
+<script>
+{ /* オープニング：床から頭上まで挙げる */
+const sp=document.getElementById('sp'),lf=document.getElementById('lf'),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const P={A:{k:[122,250],h:[164,238],s:[152,192],d:[180,162],e:[130,226],w:[116,263]},B:{k:[140,252],h:[164,205],s:[150,140],d:[180,106],e:[126,170],w:[138,136]},D:{k:[130,254],h:[164,218],s:[150,154],d:[180,120],e:[126,184],w:[138,150]},C:{k:[142,252],h:[164,202],s:[152,136],d:[180,108],e:[130,90],w:[116,42]}};
+const mix=(a,b,t)=>Object.fromEntries(Object.keys(a).map(k=>[k,a[k].map((v,i)=>v+(b[k][i]-v)*t)])),ez=t=>t<0?0:t>1?1:t*t*(3-2*t);
+const L=(a,w,c)=>`<polyline points="${a.map(p=>p.join()).join(' ')}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`,M=p=>[360-p[0],p[1]];
+function pose(o,out,j){const y=o.w[1]+j,f=[140,294],b=Math.max(0,(60-y)/18)*4;let h='';
+  for(const m of [p=>p,M])h+=L([o.h,o.k,f].map(m),19,'#dce8ff')+L([f,[f[0]-13,296]].map(m),13,'#ffd21f');
+  h+=`<path d="M${o.s[0]-4} ${o.s[1]-4}L${364-o.s[0]} ${o.s[1]-4}L${366-o.h[0]} ${o.h[1]+6}L${o.h[0]-6} ${o.h[1]+6}Z" fill="#fff" stroke="#fff" stroke-width="12" stroke-linejoin="round"/>`+L([[o.h[0]-4,o.h[1]-8],[364-o.h[0],o.h[1]-8]],9,'#ffd21f')+`<circle cx="180" cy="${o.d[1]}" r="18" fill="#dce8ff"/>`;
+  h+=`<path d="M22 ${y+b}Q180 ${y-b} 338 ${y+b}" fill="none" stroke="#c9d7ee" stroke-width="6" stroke-linecap="round"/>`;
+  for(const d of [-1,1])[[0,76,12,'#ffd21f'],[14,62,11,'#fff'],[27,46,9,'#8fb8ff']].forEach(([x,t,w,c],i)=>{const X=180+d*(116+x+w/2+out*(200+i*70));h+=`<rect x="${X-w/2}" y="${y+b-t/2}" width="${w}" height="${t}" rx="3" fill="${c}"/>`});
+  for(const m of [p=>p,M])h+=L([o.s,o.e,[o.w[0],y]].map(m),15,'#dce8ff')+`<circle cx="${m(o.w)[0]}" cy="${y}" r="9" fill="#fff"/>`;
+  lf.innerHTML=h}
+let t0=0,end=false,resolve;window.__open=()=>new Promise(ok=>{resolve=ok;end=false;t0=0;sp.hidden=false;sp.style.display='';sp.classList.remove('go','up');if(calm){pose(P.C,0,0);sp.classList.add('go');setTimeout(fin,1300)}else requestAnimationFrame(tick)});
+function fin(){if(end)return;end=true;sp.classList.add('up');setTimeout(()=>{sp.style.display='none';resolve()},460)}
+function tick(n){if(end)return;t0=t0||n;const t=(n-t0)/1000;let o=P.A,j=0;
+  if(t<.75)o=P.A;else if(t<1.2)o=mix(P.A,P.B,ez((t-.75)/.45));else if(t<1.5)o=P.B;else if(t<1.68)o=mix(P.B,P.D,ez((t-1.5)/.18));else{o=mix(P.D,P.C,ez((t-1.68)/.26));if(t>1.94){sp.classList.add('go');j=Math.sin(t*38)*Math.max(0,2.4-t)*4}}
+  pose(o,(1-ez(t/.5))**2,j);t>3.3?fin():requestAnimationFrame(tick)}
+sp.onclick=fin;window.__opened=window.__open();
+}
+</script>
+<style>
+header{background:var(--field);color:#fff;position:relative;overflow:hidden}
+header .plate{position:absolute;right:-70px;top:-90px;width:300px;height:300px;opacity:.5;pointer-events:none}
+.top{display:flex;align-items:center;gap:12px;padding-block:14px 10px;position:relative}
+.top h1{font-size:18px;line-height:1.3;flex:1}.top h1 small{display:block;font-size:13px;font-weight:400}
+#me{min-height:44px;padding:0 14px;border-radius:22px;background:#fff;color:#0a1f44;font-weight:700;font-size:14px;max-width:46%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#msg{background:var(--yel);color:#0a1f44;font-size:14px}#msg:empty{display:none}#msg div{padding-block:8px}
+nav{position:fixed;inset:auto 0 0;z-index:5;background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
+nav .w{display:grid;grid-template-columns:repeat(5,1fr);padding:0 4px}
+nav button{display:grid;justify-items:center;gap:2px;padding:9px 0 8px;font-size:13px;color:var(--sub)}
+nav button[aria-current=page]{color:var(--blue);font-weight:700;box-shadow:inset 0 4px var(--blue)}
+main{padding-block:20px 32px}
+section{display:grid;gap:16px}
+@media(min-width:900px){body{padding-bottom:24px}nav{position:sticky;top:0;bottom:auto;border-top:0;border-bottom:1px solid var(--line)}nav .w{max-width:1080px;padding-inline:16px}nav button{grid-auto-flow:column;gap:8px;justify-content:center;padding:14px 0;font-size:16px}nav button[aria-current=page]{box-shadow:inset 0 -4px var(--blue)}}
+</style>
+<header>
+  <svg class="plate" viewBox="0 0 300 300" aria-hidden="true"><circle cx="150" cy="150" r="146" fill="#2f72e6"/><circle cx="150" cy="150" r="118" fill="none" stroke="#0a43a6" stroke-width="10"/><circle cx="150" cy="150" r="52" fill="#0a43a6"/><circle cx="150" cy="150" r="22" fill="#dce8ff"/><g fill="#0a43a6"><circle cx="150" cy="66" r="13"/><circle cx="222" cy="192" r="13"/><circle cx="78" cy="192" r="13"/></g></svg>
+  <div class="w top"><h1><small>ウェイトリフティング部　デモ版</small>トレーニング予約</h1><button id="me">名前を選ぶ</button></div>
+  <div id="strip"></div>
+</header>
+<nav aria-label="画面"><div class="w" id="nav"></div></nav>
+<div id="msg" role="status"></div>
+<main class="w" id="main"><p class="s">読み込んでいます</p></main>
+
+<style>
+.days,.rk{overscroll-behavior-x:contain}
+.days{display:flex;gap:6px;overflow-x:auto;scroll-snap-type:x proximity;scroll-padding-inline:16px;padding-block:4px 16px;scrollbar-width:none;position:relative}
+.days::-webkit-scrollbar{display:none}
+.days button{flex:none;width:56px;height:76px;border-radius:8px;background:var(--field2);color:#fff;display:grid;place-content:center;justify-items:center;line-height:1.25;font-size:13px;scroll-snap-align:start;position:relative}
+.days b{font-size:20px}.days [aria-pressed=true]{background:#fff;color:#0a3a94}
+.days .we{box-shadow:inset 0 3px #9dc0ff}
+.pk{position:relative;overflow:hidden;display:flex;gap:6px;align-items:center;min-height:44px;color:var(--blue);font-weight:700;font-size:14px}.pk input{position:absolute;inset:0;width:100%;min-width:0;max-width:100%;height:100%;margin:0;padding:0;border:0;-webkit-appearance:none;appearance:none;opacity:0;cursor:pointer}.pk input::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:100%;height:100%;cursor:pointer}.pk:focus-within{outline:3px solid var(--yel)}.dh strong{flex-basis:100%}
+.day{display:grid;gap:20px}.dh{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:end;justify-content:space-between}
+.dh h2{font-size:28px;line-height:1.15}.dh strong{font-size:17px}
+@media(min-width:900px){.day{grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);gap:32px;align-items:start}}
+.tl{border-top:2px solid var(--ink);position:relative}
+.ax,.den,.r{display:grid;grid-template-columns:112px minmax(0,1fr);align-items:center}
+.ax{font-size:13px;color:var(--sub);height:30px}.ax div,.den div,.r .t{position:relative;height:100%}
+.ax div span{position:absolute;transform:translateX(-50%);top:5px;white-space:nowrap}.ax div span:last-child{transform:translateX(-100%)}.ax div span:first-child{transform:none}
+.den{height:38px;font-size:13px;margin-bottom:6px}.den i{position:absolute;top:0;bottom:0;display:grid;place-content:center;font-style:normal;font-weight:700;border-right:2px solid var(--bg)}
+.r{width:100%;height:54px;text-align:left;border-top:1px solid var(--line);font-size:14px}
+.r>span:first-child{padding-right:8px;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.r small{display:block;font-size:13px;color:var(--sub)}.r.me>span:first-child{font-weight:700}
+.bar{position:absolute;top:6px;bottom:6px;border-radius:5px;background:light-dark(#b5d0fa,#23508f);display:flex;align-items:center;padding-inline:7px;font-size:13px;white-space:nowrap;color:var(--ink)}
+.me .bar{background:var(--field);color:#fff;font-weight:700}.out .bar{opacity:.55}
+.nowl{position:absolute;top:0;bottom:0;left:112px;right:0;pointer-events:none}.nowl i{position:absolute;top:0;bottom:0;width:3px;background:var(--yel)}
+.none{padding:34px 0;text-align:center;color:var(--sub)}
+.info{display:grid;gap:14px}
+.box{background:var(--tint);border-radius:8px;padding:14px 16px;display:grid;gap:4px}.box.y{background:var(--yel);color:#0a1f44}.box.y .s{color:#3a3a10}
+.box .b{background:var(--bg);margin-top:6px;justify-self:start;color:var(--ink)}
+.big{font-size:34px;font-weight:700;line-height:1.1}
+.cta{position:sticky;bottom:calc(76px + env(safe-area-inset-bottom,0px));z-index:3}.cta .b{width:100%;min-height:56px;font-size:18px;box-shadow:0 0 0 4px var(--bg)}
+@media(min-width:900px){.cta{position:static}}
+.li{display:grid}.li>*{border-top:1px solid var(--line);padding:12px 0;display:flex;gap:12px;align-items:center;width:100%;text-align:left}
+.li .g{flex:1;display:grid}.li b{font-size:17px}.li .b{min-height:44px;padding:0 14px}
+.tag{font-size:13px;font-weight:700;border-radius:4px;padding:2px 8px;background:var(--tint);white-space:nowrap}.tag.k{background:var(--field);color:#fff}.tag.y{background:var(--yel);color:#0a1f44}
+.nums{display:grid;grid-template-columns:repeat(3,1fr);background:var(--field);color:#fff;border-radius:8px}.nums div{padding:14px 12px}.nums b{display:block;font-size:28px;line-height:1.2}.nums span{font-size:13px}
+.hero{background:var(--field);color:#fff;border-radius:8px;padding:20px;display:grid;gap:6px}.hero .big{font-size:52px}
+.row{display:flex;flex-wrap:wrap;gap:10px}.row>.b{flex:1 1 150px}
+.hd{display:flex;align-items:center;gap:12px;justify-content:space-between;margin-top:8px}
+input:not([type=checkbox]),select,textarea{width:100%;min-height:48px;border:2px solid var(--line);border-radius:8px;background:var(--bg);padding:8px 12px;font-size:16px}
+label.f{display:grid;gap:4px;font-size:14px;font-weight:700}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chips button{min-height:44px;min-width:58px;padding:0 12px;border-radius:8px;border:2px solid var(--line);font-weight:700}.chips [aria-pressed=true]{background:var(--field);border-color:var(--field);color:#fff}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.ck{display:flex;gap:12px;align-items:center;min-height:48px;border-top:1px solid var(--line);padding-block:6px}.ck input{width:26px;height:26px;flex:none;accent-color:#0b4fc4}
+dialog{border:0;padding:0;background:var(--bg);color:var(--ink);width:100%;max-width:520px;max-height:92dvh;border-radius:14px 14px 0 0;margin:auto auto 0;overflow:auto;overscroll-behavior:contain}
+dialog::backdrop{background:#04122ecc}dialog form{display:grid;gap:16px;padding:20px 16px calc(20px + env(safe-area-inset-bottom,0px))}
+@media(min-width:600px){dialog{margin:auto;border-radius:14px}dialog form{padding:24px}}
+.xh{display:flex;justify-content:space-between;align-items:center;gap:12px}.x{width:44px;height:44px;display:grid;place-content:center;margin-right:-10px}
+#toast{position:fixed;left:50%;bottom:calc(150px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:#0a1f44;color:#fff;border:2px solid #fff;border-radius:8px;padding:12px 18px;font-weight:700;z-index:9;width:max-content;max-width:88vw}#toast[hidden]{display:none}
+.dm{display:flex;gap:4px 16px;align-items:center;justify-content:space-between}.dm span{flex:1 1 200px}.dm button{flex:none;min-height:40px;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.seg{display:grid;grid-template-columns:1fr 1fr;border:2px solid var(--field);border-radius:8px;overflow:hidden}.seg button{min-height:46px;font-weight:700}.seg [aria-pressed=true]{background:var(--field);color:#fff}
+.bp{display:grid;gap:16px}@media(min-width:700px){.bp{grid-template-columns:320px minmax(0,1fr);gap:32px;align-items:center}}.bd{display:block;width:100%;max-width:320px;margin:auto}.bd g[data-a]{cursor:pointer}
+.bp .li button{padding:7px 8px;min-height:52px}.bp .li [aria-pressed=true]{background:var(--tint);box-shadow:inset 4px 0 var(--yel)}.pn{width:58px;font-size:16px!important}.br{display:block;height:14px;background:var(--tint);border-radius:4px;overflow:hidden}.br i{display:block;height:100%;background:var(--field)}.bp [aria-pressed=true] .br{background:var(--bg)}.pr{text-align:right;font-size:14px;line-height:1.35;white-space:nowrap}
+.tr{display:flex;align-items:end;gap:3px;height:52px;flex:none}.tr i{width:9px;background:light-dark(#b5d0fa,#23508f);border-radius:2px 2px 0 0}.tr i:last-child{background:var(--field)}
+.pb{display:grid;gap:10px;border-top:2px solid var(--ink);padding-top:12px}.ex{background:var(--tint);border-radius:8px;padding:8px 14px 14px;display:grid;gap:8px}.ex .b{background:var(--bg)}.st{display:flex;align-items:center;gap:10px}.st>span{width:14px;font-weight:700}.st label{flex:1;display:flex;align-items:center;gap:6px}.chips .tag{min-height:0}
+.rk{flex-wrap:nowrap;overflow-x:auto;margin-inline:-16px;padding-inline:16px;scrollbar-width:none}.rk::-webkit-scrollbar{display:none}.rk button{flex:none}
+.pod{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;align-items:end;border-bottom:3px solid var(--ink);padding-top:6px}.pd{display:grid;justify-items:center;text-align:center;gap:2px;font-size:14px;line-height:1.35}.pd span{font-size:19px;font-weight:700}.pd i{font-style:normal;font-weight:700;font-size:18px;width:100%;border-radius:6px 6px 0 0;display:grid;place-content:center;background:light-dark(#b5d0fa,#23508f);margin-top:4px}.p1 i{height:116px;background:var(--yel);color:#0a1f44;font-size:24px}.p2 i{height:80px;background:var(--field);color:#fff}.p3 i{height:54px}.p1 span{font-size:24px}
+.rn{width:34px;text-align:center}.li .mi{background:var(--tint);box-shadow:inset 4px 0 var(--yel);padding-right:8px}.lk{justify-self:start;color:var(--blue);font-weight:700;font-size:14px;min-height:36px}
+.rule{border-top:1px solid var(--line);padding-top:12px;display:grid;gap:4px}.rule p{white-space:pre-line}.rule a{color:var(--blue);font-weight:700}
+.rules{display:grid;gap:16px}@media(min-width:800px){.rules{grid-template-columns:1fr 1fr;column-gap:32px}}
+</style>
+<style>
+#ob{display:block;position:fixed;inset:0;z-index:20;background:var(--bg);overflow:auto;overscroll-behavior:contain}#ob[hidden]{display:none}
+.obh{background:var(--field);color:#fff;padding:calc(16px + env(safe-area-inset-top,0px)) 16px 18px}.obh>div,.obb{width:100%;max-width:560px;margin:auto}.obh p{font-size:14px}.obh h2{font-size:26px;margin-top:6px}
+.pg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:12px}.pg i{height:6px;border-radius:3px;background:#ffffff4d}.pg .on{background:var(--yel)}
+.obb{padding:18px 16px calc(28px + env(safe-area-inset-bottom,0px));display:grid;gap:16px}.obb .b{width:100%}.obb .seg{width:100%}.obb .seg button{min-height:44px}.seg.t3{grid-template-columns:repeat(3,1fr)}
+.skip{min-height:44px;color:var(--sub);text-decoration:underline;text-underline-offset:3px;font-size:14px}
+.how{display:grid;gap:12px;margin:0;padding:0;list-style:none}.how li{display:grid;grid-template-columns:104px minmax(0,1fr);gap:14px;align-items:center}.how svg{width:104px;height:84px;background:var(--tint);border-radius:8px;display:block}.how b{display:block}
+.lockn{background:var(--field);border-radius:14px;padding:16px 12px;display:grid;gap:8px}.lockn div{background:#fff;color:#0a1f44;border-radius:12px;padding:10px 12px;display:grid;grid-template-columns:38px minmax(0,1fr);gap:10px;align-items:center;font-size:14px;line-height:1.4}.lockn svg{width:38px;height:38px}
+.ask{position:fixed;inset:0;background:#04122ecc;display:grid;place-content:center;padding:24px;z-index:2}.ask>div{background:var(--bg);border-radius:14px;max-width:320px;padding:20px;display:grid;gap:14px;text-align:center}
+.ok{display:grid;gap:0}.ok div{display:flex;justify-content:space-between;gap:12px;align-items:center;border-top:1px solid var(--line);padding:13px 0}
+.aic{width:84px;height:84px;margin:auto;display:block}
+</style>
+<section id="ob" role="dialog" aria-modal="true" aria-label="初回登録" hidden></section>
+<dialog id="dlg"></dialog>
+<div id="toast" role="status" hidden></div>
+
+<script>
+{
+const $=q=>document.querySelector(q),esc=v=>String(v??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const p2=n=>String(n).padStart(2,'0'),ymd=d=>d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());
+const D=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)},add=(s,n)=>{const d=D(s);d.setDate(d.getDate()+n);return ymd(d)};
+const WD='日月火水木金土',jd=s=>{const d=D(s);return `${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()}（${WD[d.getDay()]}）`},js=s=>{const d=D(s);return `${d.getMonth()+1}/${d.getDate()}（${WD[d.getDay()]}）`};
+const mi=t=>{const[a,b]=t.split(':').map(Number);return a*60+b},hm=n=>p2(Math.floor(n/60))+':'+p2(n%60);
+const today=()=>ymd(new Date()),now=()=>{const d=new Date();return p2(d.getHours())+':'+p2(d.getMinutes())};
+const weekend=s=>[0,6].includes(D(s).getDay());
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const IC={cal:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',my:'<path d="M5 4h14v17l-7-4-7 4z"/><path d="M9 9h6"/>',lock:'<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',mem:'<circle cx="9" cy="8" r="4"/><path d="M2 21c0-5 3-7 7-7s7 2 7 7M16 4a4 4 0 0 1 0 8M18 14c3 1 4 3 4 7"/>',info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7v.5"/>',x:'<path d="M5 5l14 14M19 5L5 19"/>'};
+const ic=n=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${IC[n]}</svg>`;
+const TABS=[['book','予約','cal'],['my','マイページ','my'],['lock','施錠','lock'],['mem','メンバー','mem'],['info','案内','info']];
+const ROLE={member:'部員',lock:'施錠担当',manager:'運営',admin:'アプリ管理'},EDU=['未確認','済'];
+const S={members:[],bookings:[],notices:[],locks:[],rules:[],settings:[],logs:[],ranks:[]};
+let rx='',rp='all',rm='w';
+let logOk=null,logBase='logs',mv='res',lp='',smp=null,ln=10;
+let tab='book',day=today(),me=null,db=null,q='',flt='on',ready=false;
+
+const mem=id=>S.members.find(m=>m.id===id),nm=id=>mem(id)?.name||'登録のない人',my=()=>mem(me),mgr=()=>['lock','manager','admin'].includes(my()?.role);
+const cfg=()=>({deadline:'16:00',cap:0,max:300,checks:[],...(S.settings.find(x=>x.id==='app')||{})});
+const on=d=>S.bookings.filter(b=>b.date===d&&b.st!=='cancel').sort((a,b)=>a.s.localeCompare(b.s)||(a.e||'24').localeCompare(b.e||'24'));
+const end=b=>b.e||'23:59',rng=b=>b.s+'〜'+(b.e||'未定'),lockOf=d=>S.locks.find(l=>l.id===d);
+const left=d=>on(d).filter(b=>!b.out),lastOf=d=>{const a=left(d);if(!a.length)return null;const e=a.map(end).sort().pop();return{e,who:a.filter(b=>end(b)===e)}};
+const whoT=l=>nm(l.who[0].m)+'さん'+(l.who.length>1?` ほか${l.who.length-1}人`:'');
+const noticesOn=d=>S.notices.filter(n=>n.from<=d&&(n.to||n.from)>=d);
+const closed=(d,s,e)=>noticesOn(d).find(n=>n.stop&&(!n.s||(s<(n.e||'24:00')&&e>n.s)));
+
+/* 保存 */
+const strip=o=>{const c={...o};delete c.id;return c};
+let put=async function(col,id,data){data=strip(data);
+  if(db){try{await db.doc((col==='logs'?logBase:col)+'/'+id).set(data)}catch(e){toast('保存できませんでした。編集できる権限があるか確認してください');throw e}}
+  else{const i=S[col].findIndex(x=>x.id===id);i<0?S[col].push({id,...data}):S[col][i]={id,...data};draw()}}
+let del=async function(col,id){if(db){try{await db.doc((col==='logs'?logBase:col)+'/'+id).delete()}catch(e){toast('削除できませんでした');throw e}}else{S[col]=S[col].filter(x=>x.id!==id);draw()}}
+let tt;function toast(t){const o=$('#toast');($('#dlg').open?$('#dlg'):document.body).append(o);o.style.zIndex=40;o.textContent=t;o.hidden=false;clearTimeout(tt);tt=setTimeout(()=>o.hidden=true,3200)}
+async function copy(t,ok){try{await navigator.clipboard.writeText(t);toast(ok||'コピーしました。Teamsに貼り付けてください')}catch{toast('コピーできませんでした')}}
+const teams=(b,c)=>{const d=b.date===today()?'本日':js(b.date);return c?`お疲れ様です。\n${d}の${rng(b)}のトレーニングはキャンセルします。\nよろしくお願いします。`:`お疲れ様です。\n${d}、${rng(b)}でトレーニングを行います。\nよろしくお願いします。`};
+
+/* 画面 */
+function draw(){
+  $('#me').textContent=my()?my().name:'名前を選ぶ';
+  $('#nav').innerHTML=TABS.map(([k,l,i])=>`<button data-a="tab" data-k="${k}" ${tab===k?'aria-current="page"':''}>${ic(i)}${l}</button>`).join('');
+  stripDays();
+  if(!ready)return;
+  $('#main').innerHTML='<section>'+V[tab]()+'</section>';
+}
+let sx=0;
+function stripDays(){const el=$('#strip');if(tab!=='book'){el.innerHTML='';return}
+  const o=el.querySelector('.days');if(o)sx=Math.max(0,o.scrollLeft);
+  const t=today(),ds=[...Array(28)].map((_,i)=>add(t,i));if(!ds.includes(day))ds.unshift(day);
+  el.innerHTML='<div class="w days">'+ds.map(d=>`<button data-a="day" data-d="${d}" aria-pressed="${d===day}" class="${weekend(d)?'we':''}"><span>${d===t?'今日':WD[D(d).getDay()]}</span><b>${D(d).getDate()}</b><span>${on(d).length}人</span></button>`).join('')+'</div>';
+  el.firstChild.scrollLeft=sx}
+const V={
+book(){const a=on(day),t=today(),l=lastOf(day),k=lockOf(day);
+  const lo=Math.min(16,...a.map(b=>Math.floor(mi(b.s)/60))),hi=Math.max(21,...a.map(b=>b.e?Math.ceil(mi(b.e)/60):22)),span=(hi-lo)*60,x=m=>(m-lo*60)/span*100;
+  const step=hi-lo>8?2:1,hs=[];for(let h=lo;h<=hi;h+=step)hs.push(h);
+  const den=[];for(let m=lo*60;m<hi*60;m+=30){const n=a.filter(b=>mi(b.s)<m+30&&mi(end(b))>m).length;den.push(`<i style="left:${x(m)}%;width:${30/span*100}%;background:${n?`color-mix(in srgb,var(--field) ${Math.min(100,18+n*14)}%,var(--tint))`:'var(--tint)'};color:${n>2?'#fff':'var(--ink)'}">${n||''}</i>`)}
+  const nw=day===t&&mi(now())>=lo*60&&mi(now())<=hi*60?`<div class="nowl"><i style="left:${x(mi(now()))}%"></i></div>`:'';
+  const ns=noticesOn(day);
+  return `<div class="day"><div><div class="dh" style="margin-bottom:14px"><h2>${jd(day)}</h2><label class="pk">${ic('cal')}日付を指定<input type="date" id="pick" aria-label="日付を指定" value="${day}"></label><strong>${a.length?a.length+(day<t?'人の予約':'人が利用予定'):'予約なし'}</strong></div>
+  <div class="tl"><div class="ax"><span></span><div>${hs.map(h=>`<span style="left:${x(h*60)}%">${h}時</span>`).join('')}</div></div>
+  <div class="den"><span>人数</span><div>${den.join('')}</div></div>
+  ${a.map(b=>`<button class="r ${b.m===me?'me':''} ${b.out?'out':''}" data-a="open" data-id="${esc(b.id)}"><span>${esc(nm(b.m))}<small>${esc(rng(b))}</small></span><span class="t"><span class="bar" style="left:${x(mi(b.s))}%;width:${(Math.min(mi(end(b)),hi*60)-mi(b.s))/span*100}%">${b.out?'退館':''}</span></span></button>`).join('')||'<p class="none">この日の予約はまだありません</p>'}${nw}</div></div>
+  <div class="info">${day>=t?`<div class="cta"><button class="b p" data-a="new">${day===t?'今日':js(day)}の予約を入れる</button></div>`:''}
+  ${ns.map(n=>`<div class="box y"><b>${n.stop?'利用停止　':''}${esc(n.title)}</b>${n.s?`<span>${esc(n.s)}〜${esc(n.e||'')}</span>`:''}<span class="s">${esc(n.body)}</span></div>`).join('')}
+  ${k?.plan&&!k.lastAt?`<div class="box y"><b>${esc(k.plan)}に施錠予定</b><span class="s">${esc(nm(k.planBy))}さんが登録。この時刻以降に使う人は連絡してください。</span></div>`:''}
+  ${k?.lastAt?`<div class="box"><span class="s">施錠の記録</span><span class="big">${esc(k.lastAt)}</span><span>${esc(nm(k.last))}さんが最終退館</span></div>`:l?`<div class="box"><span class="s">${day<t?'予約上の最終退館':'最終退館の予定'}</span><span class="big">${l.e==='23:59'?'未定':esc(l.e)}</span><span>${esc(whoT(l))}${day<t?'':'が戸締り'}</span></div>`:''}
+  ${weekend(day)?`<div class="box"><b>土日の利用</b><span class="s">事前の申請が必要です。</span><button class="b" data-a="tab" data-k="info">案内を見る</button></div>`:''}</div></div>`},
+my(){if(!my())return need();const seg=`<h2>${esc(my().name)}さんのページ</h2><div class="seg t3"><button data-a="mv" data-k="res" aria-pressed="${mv==='res'}">予約</button><button data-a="mv" data-k="log" aria-pressed="${mv==='log'}">記録</button><button data-a="mv" data-k="rank" aria-pressed="${mv==='rank'}">ランキング</button></div>`;if(mv==='log')return seg+logView();if(mv==='rank')return seg+rankView();const t=today(),a=S.bookings.filter(b=>b.m===me&&b.st!=='cancel').sort((p,c)=>(p.date+p.s).localeCompare(c.date+c.s)),up=a.filter(b=>b.date>t||b.date===t&&!b.out&&end(b)>now()),past=a.filter(b=>!up.includes(b)).reverse(),mo=past.filter(b=>b.date.slice(0,7)===t.slice(0,7)),h=mo.reduce((s,b)=>s+(b.e?mi(b.e)-mi(b.s):0),0)/60;
+  return seg+`<div class="nums"><div><span>今月の利用</span><b>${mo.length}回</b></div><div><span>今月の合計</span><b>${Math.round(h*10)/10}時間</b></div><div><span>これから</span><b>${up.length}件</b></div></div>
+  <div class="hd"><h3>これからの予約</h3><button class="b p" data-a="new">予約を入れる</button></div><div class="li">${up.map(b=>bk(b,1)).join('')||'<p class="s">これからの予約はありません</p>'}</div>
+  <div class="hd"><h3>これまでの利用</h3><span class="s">直近90日</span></div><div class="li">${past.slice(0,30).map(b=>bk(b)).join('')||'<p class="s">利用の記録はまだありません</p>'}</div>
+  <div class="hd"><h3>この端末の設定</h3></div><div class="ok"><div><span>ホーム画面に追加</span><button class="b" data-a="ob" data-k="1">${ob.home==='ok'?'設定済み':'設定する'}</button></div><div><span>通知</span><button class="b" data-a="nt">${ob.push==='ok'?'種類を変更':'設定する'}</button></div><div><span>初回登録の画面</span><button class="b" data-a="replay">もう一度見る</button></div></div>`},
+lock(){const t=today(),a=on(t),l=lastOf(t),k=lockOf(t),mine=a.find(b=>b.m===me&&!b.out),late=k?.plan?left(t).filter(b=>end(b)>k.plan):[];
+  return `<h2>今日の施錠　${js(t)}</h2><div class="hero">${k?.lastAt?`<span>最終退館を記録済み</span><span class="big">${esc(k.lastAt)}</span><span>${esc(nm(k.last))}さんが戸締り</span>`:l?`<span>最終退館の予定</span><span class="big">${l.e==='23:59'?'未定':esc(l.e)}</span><span>${esc(whoT(l))}が戸締り　残り${left(t).length}人</span>`:`<span class="big" style="font-size:30px">${a.length?'全員が退館済み':'今日の予約はありません'}</span><span>${a.length?'最終退館の記録がまだです':'施錠する場合は施錠予定を登録してください'}</span>`}</div>
+  ${k?.plan&&!k.lastAt?`<div class="box y"><b>${esc(k.plan)}に施錠予定（${esc(nm(k.planBy))}さん）</b><span>${late.length?'この時刻より後まで使う予約があります：'+late.map(b=>esc(nm(b.m)+' '+rng(b))).join('、'):'この時刻より後の予約はありません'}</span></div>`:''}
+  <div class="row">${mine&&l&&left(t).length>1?'<button class="b" data-a="leave">先に帰る</button>':''}<button class="b p" data-a="final">${k?.lastAt?'記録を見る・直す':'最終退館を記録'}</button>${mgr()?`<button class="b o" data-a="plan">${k?.plan?'施錠予定を変更':'施錠予定を登録'}</button>`:''}</div>
+  <div class="hd"><h3>今日の利用者</h3><span class="s">${a.length}人</span></div><div class="li">${a.map(b=>`<div><span class="g"><b>${esc(nm(b.m))}</b><span class="s">${esc(rng(b))}</span></span><span class="tag ${!b.out&&b.s<=now()&&end(b)>now()?'k':''}">${b.out?'退館 '+esc(b.out):b.s>now()?'来館前':end(b)>now()?'利用中':'終了時刻を経過'}</span></div>`).join('')||'<p class="s">予約が入るとここに表示されます</p>'}</div>
+  <div class="hd"><h3>これまでの施錠記録</h3></div><div class="li">${S.locks.filter(x=>x.lastAt&&x.id<t).sort((p,c)=>c.id.localeCompare(p.id)).slice(0,14).map(x=>`<div><span class="g"><b>${js(x.id)}　${esc(x.lastAt)}</b><span class="s">${esc(nm(x.last))}${x.note?'　'+esc(x.note):''}</span></span></div>`).join('')||'<p class="s">最終退館を記録すると、日付ごとに残ります</p>'}</div>`},
+mem(){const n=k=>S.members.filter(FL[k][1]).length;return `<div class="hd"><h2>メンバー　${n('on')}人</h2><span class="s">登録 ${S.members.length} / ${cfg().max}人</span></div>${mgr()?'<div class="row"><button class="b p" data-a="medit">1人追加</button><button class="b" data-a="mbulk">まとめて追加</button></div>':''}<label class="f">名前で検索<input id="mq" type="search" value="${esc(q)}" autocomplete="off"></label><div class="chips">${Object.keys(FL).map(k=>`<button data-a="flt" data-k="${k}" aria-pressed="${flt===k}">${FL[k][0]} ${n(k)}</button>`).join('')}</div><div class="li" id="ml">${ml()}</div>`},
+info(){const t=today(),ns=S.notices.filter(n=>(n.to||n.from)>=t).sort((a,b)=>a.from.localeCompare(b.from)),c=cfg();
+  return `<div class="hd"><h2>お知らせ</h2>${mgr()?'<button class="b p" data-a="nedit">お知らせを追加</button>':''}</div><div class="li">${ns.map(n=>`<div><span class="g"><b>${esc(n.title)}</b><span class="s">${js(n.from)}${n.to&&n.to!==n.from?'〜'+js(n.to):''}${n.s?`　${esc(n.s)}〜${esc(n.e||'')}`:''}</span><span>${esc(n.body)}</span></span>${n.stop?'<span class="tag y">利用停止</span>':''}${mgr()?`<button class="b" data-a="nedit" data-id="${esc(n.id)}">編集</button>`:''}</div>`).join('')||'<p class="s">今後の工事・利用停止などのお知らせはありません</p>'}</div>
+  <div class="hd"><h2>利用ルール</h2>${mgr()?'<button class="b" data-a="redit">ルールを追加</button>':''}</div><div class="rules">${S.rules.sort((a,b)=>a.n-b.n).map(r=>`<div class="rule"><div class="xh"><h3>${esc(r.title)}</h3>${mgr()?`<button class="b" data-a="redit" data-id="${esc(r.id)}">編集</button>`:''}</div><p>${esc(r.body)}</p>${/^https:\/\//.test(r.url||'')?`<a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.link||'リンクを開く')}</a>`:''}<span class="s">${esc(r.src)}</span></div>`).join('')||'<p class="s">ルールはまだ登録されていません</p>'}</div>
+  ${mgr()?`<div class="hd"><h2>アプリの設定</h2><button class="b" data-a="cfg">変更</button></div><div class="li"><div><span class="g">当日の予約の目安時刻</span><b>${esc(c.deadline)}</b></div><div><span class="g">同時利用の人数の目安</span><b>${c.cap?c.cap+'人':'設定なし'}</b></div><div><span class="g">メンバーの登録上限</span><b>${c.max}人</b></div><div><span class="g">最終退館のチェック項目</span><b>${c.checks.length}項目</b></div></div>`:''}`}};
+const full=n=>S.members.length+(n||1)>cfg().max&&(toast(`登録できるのは${cfg().max}人までです`),true);
+const FL={on:['利用中',m=>m.on!==false],staff:['運営・施錠担当',m=>m.on!==false&&m.role&&m.role!=='member'],edu:['利用説明が未確認',m=>m.on!==false&&m.edu!=='済'],off:['休止',m=>m.on===false]};
+function ml(){const t=today(),u=id=>S.bookings.filter(b=>b.m===id&&b.st!=='cancel'&&(b.date<t||b.date===t&&b.s<=now()));
+  const a=S.members.filter(FL[flt][1]).filter(m=>(m.name+(m.kana||'')).replace(/\s/g,'').includes(q.replace(/\s/g,''))).map(m=>{const x=u(m.id);return{m,n:x.filter(b=>b.date.slice(0,7)===t.slice(0,7)).length,l:x.map(b=>b.date).sort().pop()||''}}).sort((a,b)=>b.l.localeCompare(a.l)||a.m.name.localeCompare(b.m.name,'ja'));
+  return a.map(({m,n,l})=>`<button data-a="medit" data-id="${esc(m.id)}"><span class="g"><b>${esc(m.name)}</b><span class="s">${l?`最終利用 ${js(l)}　今月 ${n}回`:'直近90日の利用なし'}</span></span>${m.role&&m.role!=='member'?`<span class="tag k">${ROLE[m.role]}</span>`:''}${m.edu==='済'?'<span class="tag">説明済</span>':''}</button>`).join('')||'<p class="s">該当するメンバーはいません</p>'}
+const bk=(b,e)=>`<div><span class="g"><b>${js(b.date)}　${esc(rng(b))}</b>${b.g?'<span class="s">繰り返し予約</span>':''}</span>${e?`<button class="b" data-a="open" data-id="${esc(b.id)}">変更</button>`:b.m===me&&!S.logs.some(l=>l.m===me&&l.date===b.date)?`<button class="b" data-a="log" data-d="${b.date}">記録する</button>`:'<span class="tag">記録済み</span>'}</div>`;
+const need=()=>'<h2>名前を選んでください</h2><p>選ぶと、自分の予約の確認・変更・キャンセルができます。この端末に記憶されます。</p><button class="b p" data-a="who">名前を選ぶ</button>';
+
+/* 初回登録：正式版では DEMO を false にすると、スキップと模擬操作が無効になる */
+const DEMO=true,NT=[['start','予約の30分前','まもなく開始する予約をお知らせします'],['last','自分が最終退館者になったとき','戸締りの担当が変わったらお知らせします'],['lock','施錠予定の登録・変更','自分の予約に影響するときにお知らせします'],['news','お知らせ・利用停止','工事や点検の連絡をお知らせします']];
+let ob={done:false,home:'',push:'',nt:{start:1,last:1,lock:1,news:1}},os=0,oq='',dev=/Android/i.test(navigator.userAgent)?'android':/iPhone|iPad|Mac(?=.*Mobile)/i.test(navigator.userAgent)?'ios':innerWidth>800?'pc':'ios';
+try{const o=JSON.parse(localStorage.getItem('gym-ob-v1'));if(o?.nt)ob=o}catch{}
+const saveOb=()=>{try{localStorage.setItem('gym-ob-v1',JSON.stringify(ob))}catch{}};
+const AI=`<rect width="100" height="100" rx="22" fill="#0b4fc4"/><path d="M14 50h72" stroke="#fff" stroke-width="6" stroke-linecap="round"/><g fill="#ffd21f"><rect x="25" y="24" width="11" height="52" rx="3"/><rect x="64" y="24" width="11" height="52" rx="3"/></g><g fill="#fff"><rect x="16" y="33" width="8" height="34" rx="3"/><rect x="76" y="33" width="8" height="34" rx="3"/></g>`,aic=c=>`<svg class="${c||''}" viewBox="0 0 100 100" aria-hidden="true">${AI}</svg>`;
+const G=h=>`<svg viewBox="0 0 104 84" aria-hidden="true" fill="none" stroke="var(--ink)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">${h}</svg>`,mark=(x,y,r)=>`<circle cx="${x}" cy="${y}" r="${r}" stroke="var(--yel)" stroke-width="5"/>`;
+const row=y=>`<path d="M22 ${y}h34" stroke="var(--line)" stroke-width="5"/>`,plus='<rect x="70" y="35" width="14" height="14" rx="3"/><path d="M77 39v6M74 42h6"/>';
+const done3=G(`<g stroke="none"><svg x="33" y="12" width="38" height="38" viewBox="0 0 100 100">${AI}</svg></g><path d="M32 62h40" stroke="var(--line)" stroke-width="5"/>`);
+const HOW={ios:['iPhone',[[G('<path d="M12 16h80v52H12z" stroke="var(--line)"/><path d="M45 41h-5v19h24V41h-5M52 50V28M46 34l6-6 6 6"/>'+mark(52,44,24)),'共有ボタンを押す','Safariで開き、共有ボタンを押します。見当たらないときは「…」の中にあります。'],[G(row(22)+`<rect x="14" y="32" width="76" height="20" rx="4" stroke="var(--yel)" stroke-width="4"/><path d="M22 42h34" stroke-width="5"/>`+plus+row(64)),'「ホーム画面に追加」を選ぶ','一覧を下に動かすと出てきます。'],[done3,'「追加」を押す','ホーム画面のアイコンから開き直します。']]],
+android:['Android',[[G('<path d="M12 16h80v52H12z" stroke="var(--line)"/><g fill="var(--ink)" stroke="none"><circle cx="76" cy="26" r="3"/><circle cx="76" cy="36" r="3"/><circle cx="76" cy="46" r="3"/></g>'+mark(76,36,19)),'メニューを開く','Chromeで開き、右上の点が3つのボタンを押します。'],[G(row(22)+`<rect x="14" y="32" width="76" height="20" rx="4" stroke="var(--yel)" stroke-width="4"/><path d="M22 42h34" stroke-width="5"/>`+plus+row(64)),'「ホーム画面に追加」を選ぶ','「アプリをインストール」と出る場合もあります。'],[done3,'「追加」または「インストール」を押す','ホーム画面のアイコンから開き直します。']]],
+pc:['パソコン',[[G('<rect x="12" y="14" width="80" height="54" rx="4" stroke="var(--line)"/><path d="M12 30h80" stroke="var(--line)"/><path d="M72 18v6m-3-3 3 3 3-3M67 26h10"/>'+mark(72,22,14)),'インストールのボタンを押す','EdgeまたはChromeで開き、アドレス欄の右にあるボタンを押します。'],[done3,'「インストール」を押す','デスクトップやタスクバーから開けます。']]]};
+const real=()=>matchMedia('(display-mode:standalone)').matches||navigator.standalone===true;
+function obDraw(){const T=['名前を登録','ホーム画面に追加','通知を設定','登録が完了しました'],o=$('#ob'),nmd=my();
+  const B=[()=>`${aic('aic')}<p>自分の名前を選んでください。予約や戸締りの記録に使います。</p>${nmd?`<div class="box"><span class="s">選んだ名前</span><b style="font-size:20px">${esc(nmd.name)}</b></div><button class="b p" data-o="next">この名前で進む</button>`:''}<label class="f">${nmd?'ほかの名前に変える':'名前で検索'}<input id="oq" type="search" autocomplete="off" value="${esc(oq)}"></label><div class="li" id="ol" style="max-height:38dvh;overflow:auto">${obList()}</div><button class="b" data-o="new">入力した名前で新しく登録</button>`,
+  ()=>`<div class="hd" style="margin:0"><span class="tag y">必須</span><span class="s">通知を受け取るために必要です</span></div><div class="seg t3">${Object.entries(HOW).map(([k,v])=>`<button data-o="dev" data-k="${k}" aria-pressed="${dev===k}">${v[0]}</button>`).join('')}</div><ol class="how">${HOW[dev][1].map(([g,a,b])=>`<li>${g}<span><b>${a}</b><span class="s">${b}</span></span></li>`).join('')}</ol><button class="b p" data-o="home">追加しました</button>${DEMO?'<p class="s">デモ版では、実際に追加しなくても先へ進めます。</p><button class="skip" data-o="skh">スキップ（デモ版のみ）</button>':''}`,
+  ()=>`<div class="hd" style="margin:0"><span class="tag y">必須</span><span class="s">あとから種類を変更できます</span></div><div class="lockn" aria-label="通知の例"><div>${aic()}<span><b>まもなく予約の時間です</b><br>今日 17:30〜18:30</span></div><div>${aic()}<span><b>今日の最終退館者です</b><br>戸締りをお願いします</span></div></div><div>${ntRows()}</div><button class="b p" data-o="push">通知を許可する</button>${DEMO?'<button class="skip" data-o="skp">スキップ（デモ版のみ）</button>':''}`,
+  ()=>`${aic('aic')}<div class="ok"><div><span>名前</span><b>${esc(nmd?.name)}</b></div><div><span>ホーム画面</span>${stt(ob.home)}</div><div><span>通知</span>${stt(ob.push)}</div></div>${ob.home==='skip'||ob.push==='skip'?'<p class="s">スキップした設定は「マイページ」から行えます。正式版ではどちらも必須です。</p>':''}<button class="b p" data-o="end">予約をはじめる</button>`];
+  o.innerHTML=`<div class="obh"><div><div class="pg">${T.map((_,i)=>`<i class="${i<=os?'on':''}"></i>`).join('')}</div><p>${os+1} / 4</p><h2 tabindex="-1">${T[os]}</h2></div></div><div class="obb">${B[os]()}${os===1||os===2?'<button class="b o" data-o="back">戻る</button>':''}</div>`;o.scrollTop=0;
+  const i=$('#oq');if(i)i.oninput=()=>{oq=i.value;$('#ol').innerHTML=obList()}}
+const stt=v=>v==='ok'?'<span class="tag k">設定済み</span>':v==='skip'?'<span class="tag y">スキップ</span>':'<span class="tag">未設定</span>';
+const ntRows=()=>NT.map(([k,a,b])=>`<label class="ck"><input type="checkbox" data-nt="${k}" ${ob.nt[k]?'checked':''}><span><b>${a}</b><br><span class="s">${b}</span></span></label>`).join('');
+const obList=()=>{const v=oq.replace(/\s/g,'');return S.members.filter(m=>m.on!==false&&(m.name+(m.kana||'')).replace(/\s/g,'').includes(v)).sort((a,b)=>a.name.localeCompare(b.name,'ja')).map(m=>`<button data-o="pick" data-id="${esc(m.id)}"><b>${esc(m.name)}</b></button>`).join('')||'<p class="s">見つかりません。下のボタンで登録できます。</p>'};
+const bg=v=>['header','nav','#main','#msg'].forEach(q=>$(q).inert=v);
+function obOpen(n){os=n||0;oq='';obDraw();$('#ob').hidden=false;bg(true);document.body.style.overflow='hidden'}
+function obClose(){$('#ob').hidden=true;bg(false);document.body.style.overflow='';draw()}
+function ask(){const d=document.createElement('div');d.className='ask';d.innerHTML='<div role="alertdialog" aria-label="通知の許可"><b>「トレーニング予約」が通知を送ることを許可しますか</b><span class="s">デモ用の画面です。実際の通知は届きません。</span><div class="two"><button class="b" data-o="no">許可しない</button><button class="b p" data-o="yes">許可</button></div></div>';$('#ob').append(d);d.querySelector('.p').focus()}
+const step=n=>{if(n===1&&os===0&&real()){ob.home='ok';saveOb();n=2}os=n;obDraw();$('#ob h2').focus({preventScroll:true})};
+const O={next:()=>step(1),back:()=>step(os-1),pick:o=>{setMe(o.id);step(1)},new:async()=>{const n=oq.trim();if(!n)return toast('検索欄に名前を入力してください');if(S.members.some(m=>m.name.replace(/\s/g,'')===n.replace(/\s/g,'')))return toast('同じ名前が登録されています。一覧から選んでください');if(full())return;const id=uid();await put('members',id,{name:n,role:'member',edu:'未確認',on:true});setMe(id);step(1)},
+  dev:o=>{dev=o.k;obDraw()},home:()=>{if(!DEMO&&!real())return toast('ホーム画面のアイコンから開き直してください');ob.home='ok';saveOb();step(2)},skh:()=>{ob.home='skip';saveOb();step(2)},
+  push:async()=>{if(DEMO)return ask();const r=await Notification.requestPermission();r==='granted'?O.yes():O.no()},yes:()=>{ob.push='ok';saveOb();step(3)},no:()=>{document.querySelector('.ask')?.remove();toast('通知の許可が必要です。端末の設定で「トレーニング予約」の通知をオンにしてください')},skp:()=>{ob.push='skip';saveOb();step(3)},end:()=>{ob.done=true;saveOb();obClose()}};
+$('#ob').addEventListener('click',e=>{const b=e.target.closest('[data-o]');if(b)O[b.dataset.o](b.dataset)});
+document.addEventListener('change',e=>{const k=e.target.dataset?.nt;if(k){ob.nt[k]=e.target.checked?1:0;saveOb()}});
+const start=async()=>{await window.__opened;if(!ob.done)obOpen(0)};
+
+/* ダイアログ */
+let sub=null;
+function dlg(t,body,fn){const d=$('#dlg');sub=fn;d.innerHTML=`<form method="dialog"><div class="xh"><h2>${t}</h2><button type="button" class="x" data-a="close" aria-label="閉じる">${ic('x')}</button></div>${body}</form>`;if(!d.open)d.showModal();d.scrollTop=0;
+  d.querySelector('form').onsubmit=async e=>{e.preventDefault();if(!sub)return;const b=d.querySelector('button.p[type=submit]');if(b)b.disabled=true;try{await sub(e)}catch{}finally{if(b?.isConnected)b.disabled=false}}}
+const shut=()=>{const o=$('#toast');document.body.append(o);$('#dlg').close()};
+let after=null;
+function who(then){after=then;const list=()=>{const v=($('#wq')?.value||'').replace(/\s/g,'');return S.members.filter(m=>m.on!==false&&(m.name+(m.kana||'')).replace(/\s/g,'').includes(v)).sort((a,b)=>a.name.localeCompare(b.name,'ja')).map(m=>`<button type="button" data-a="iam" data-id="${esc(m.id)}"><b>${esc(m.name)}</b></button>`).join('')||'<p class="s">見つかりません。下のボタンで登録できます。</p>'};
+  dlg('名前を選ぶ',`<label class="f">名前で検索<input id="wq" type="search" autocomplete="off"></label><div class="li" id="wl" style="max-height:46dvh;overflow:auto">${list()}</div><button class="b p" type="submit">入力した名前で新しく登録</button>`,async()=>{const n=$('#wq').value.trim();if(!n)return toast('検索欄に名前を入力してください');if(S.members.some(m=>m.name.replace(/\s/g,'')===n.replace(/\s/g,'')))return toast('同じ名前が登録されています。一覧から選んでください');if(full())return;const id=uid();await put('members',id,{name:n,role:'member',edu:'未確認',on:true});iam(id)});
+  $('#wq').oninput=()=>$('#wl').innerHTML=list()}
+function setMe(id){me=id;smp=null;lp='';try{keep()}catch{}}
+function iam(id){setMe(id);shut();draw();const f=after;after=null;f?.()}
+function bform(b){
+  if(!my())return who(()=>bform(b));
+  const nw=!b,last=S.bookings.filter(x=>x.m===me&&x.st!=='cancel'&&x.e).sort((p,c)=>(c.date+c.s).localeCompare(p.date+p.s))[0];
+  let d=b?b.date:day<today()?today():day,s=b?b.s:last?.s||'17:30',e=b?b.e:last?.e||'18:30',rep=false,wds=new Set([D(d).getDay()]);
+  const DUR=[45,60,90,120];
+  dlg(nw?'予約を入れる':'予約を変更',`<label class="f">日付<input type="date" id="bd" required min="${today()}" value="${d}"></label>
+  <div class="f" style="display:grid;gap:8px"><b class="s">開始</b><div class="chips" id="cs">${['12:00','17:00','17:15','17:30','18:00','18:30','19:00'].map(v=>`<button type="button" data-v="${v}">${v}</button>`).join('')}</div></div>
+  <div class="f" style="display:grid;gap:8px"><b class="s">利用時間</b><div class="chips" id="cd">${DUR.map(v=>`<button type="button" data-v="${v}">${v}分</button>`).join('')}</div></div>
+  <div class="two"><label class="f">開始時刻<input type="time" id="bs" required value="${s}"></label><label class="f">終了予定<input type="time" id="be" required value="${e}"></label></div>
+  ${nw?`<label class="ck"><input type="checkbox" id="br">毎週くり返す</label><div id="rp" hidden style="display:grid;gap:12px"><div class="chips" id="rw">${[1,2,3,4,5].map(i=>`<button type="button" data-v="${i}" aria-pressed="${wds.has(i)}">${WD[i]}</button>`).join('')}</div><label class="f">期間<select id="rn"><option value="2">2週間</option><option value="4" selected>4週間</option><option value="8">8週間</option></select></label></div>`:''}
+  <div id="bw" style="display:grid;gap:8px"></div><button class="b p" type="submit">${nw?'予約する':'変更を保存'}</button>${nw?'':`<button class="b o" type="button" data-a="cancel" data-id="${esc(b.id)}">この予約をキャンセル</button>`}`,
+  async()=>{d=$('#bd').value;s=$('#bs').value;e=$('#be').value;if(e<=s)return toast('終了は開始より後の時刻にしてください');
+    if(nw&&d<today())return toast('過去の日付には予約できません');
+    const dup=(dd)=>S.bookings.some(x=>x.m===me&&x.id!==b?.id&&x.st!=='cancel'&&x.date===dd&&x.s<e&&end(x)>s);
+    let ds=[d],g='';if(nw&&rep){if(!wds.size)return toast('曜日を選んでください');g=uid();ds=[];for(let i=0;i<+$('#rn').value*7;i++){const x=add(d,i);if(wds.has(D(x).getDay()))ds.push(x)}}
+    const good=ds.filter(x=>!dup(x)&&!closed(x,s,e));if(!good.length)return toast(closed(d,s,e)?'この時間は利用停止です':'同じ時間に自分の予約があります');
+    let f;for(const x of good){const o=nw?{m:me,date:x,s,e,st:'on',at:new Date().toISOString(),...(g?{g}:{})}:{...b,date:x,s,e};f??=o;await put('bookings',nw?uid():b.id,o)}
+    day=good[0];draw();done(nw?(good.length>1?good.length+'件の予約が完了しました':'予約が完了しました'):'予約を変更しました',f,0,ds.length-good.length)});
+  const upd=()=>{const S0=$('#bs').value,E0=$('#be').value,dd=$('#bd').value;document.querySelectorAll('#cs button').forEach(x=>x.ariaPressed=x.dataset.v===S0);document.querySelectorAll('#cd button').forEach(x=>x.ariaPressed=S0&&E0&&mi(E0)-mi(S0)==x.dataset.v);
+    if(!dd||!S0||!E0)return;const w=[],k=lockOf(dd),c=cfg(),n=closed(dd,S0,E0),pk=Math.max(0,...[...Array(96)].map((_,i)=>hm(i*15)).filter(t=>t>=S0&&t<E0).map(t=>on(dd).filter(x=>x.id!==b?.id&&x.s<=t&&end(x)>t).length));
+    if(n)w.push(['y',`利用停止：${n.title}`]);if(k?.plan&&E0>k.plan)w.push(['y',`${k.plan}に施錠予定です。${nm(k.planBy)}さんに連絡してください。`]);
+    if(dd===today()&&now()>c.deadline)w.push(['y',`当日の目安 ${c.deadline} を過ぎています。施錠担当にも直接連絡してください。`]);
+    if(c.cap&&pk+1>c.cap)w.push(['y',`人数の目安（${c.cap}人）を超えます。`]);if(weekend(dd))w.push(['','土日は事前の申請が必要です。']);
+    const o=on(dd).filter(x=>x.id!==b?.id);if(E0>(o.map(end).sort().pop()||''))w.push(['','この予約が最終退館になります。戸締りをお願いします。']);
+    w.push(['',pk?`この時間は最大${pk}人の予約が入っています。`:'この時間の予約はほかにありません。']);$('#bw').innerHTML=w.map(([y,t])=>`<div class="box ${y}">${esc(t)}</div>`).join('')};
+  const keep=()=>{const a=$('#bs').value,z=$('#be').value;return a&&z&&z>a?mi(z)-mi(a):60};let du=keep();
+  $('#cs').onclick=x=>{const v=x.target.dataset.v;if(v){$('#bs').value=v;$('#be').value=hm(Math.min(1439,mi(v)+du));upd()}};
+  $('#cd').onclick=x=>{const v=+x.target.dataset.v;if(v&&$('#bs').value){du=v;$('#be').value=hm(Math.min(1439,mi($('#bs').value)+v));upd()}};
+  $('#bs').onchange=()=>{if($('#bs').value)$('#be').value=hm(Math.min(1439,mi($('#bs').value)+du));upd()};$('#be').onchange=()=>{du=keep();upd()};$('#bd').onchange=upd;
+  if(nw){$('#rp').style.display='none';$('#br').onchange=x=>{rep=x.target.checked;$('#rp').hidden=!rep;$('#rp').style.display=rep?'grid':'none'};$('#rw').onclick=x=>{const v=+x.target.dataset.v;if(!v)return;wds.has(v)?wds.delete(v):wds.add(v);x.target.ariaPressed=wds.has(v)}}
+  upd()}
+function done(t,b,c,sk){dlg(t,`<div class="hero"><span>${jd(b.date)}</span><span class="big" style="font-size:34px">${esc(rng(b))}</span><span>${esc(nm(b.m))}さん</span></div>${sk?`<p class="s">予約の重複または利用停止のため、${sk}件は登録していません。</p>`:''}<button class="b" type="button" data-a="cp">Teams用の連絡文をコピー</button><button class="b p" type="button" data-a="close">閉じる</button>`,null);$('#dlg [data-a=cp]').onclick=()=>copy(teams(b,c))}
+function open1(id){const b=S.bookings.find(x=>x.id===id);if(!b)return;
+  if((b.m===me||mgr())&&b.date>=today()&&!b.out)return b.m===me?bform(b):view(b,true);view(b)}
+function view(b,x){dlg(esc(nm(b.m))+'さん',`<div class="hero"><span>${jd(b.date)}</span><span class="big" style="font-size:34px">${esc(rng(b))}</span>${b.out?`<span>退館 ${esc(b.out)}</span>`:''}</div>${x?`<button class="b o" type="button" data-a="cancel" data-id="${esc(b.id)}">代わりにキャンセルする</button>`:''}`,null)}
+function cancel(id){const b=S.bookings.find(x=>x.id===id),r=b.g?S.bookings.filter(x=>x.g===b.g&&x.m===b.m&&x.st!=='cancel'&&x.date>=b.date):[];
+  dlg('キャンセルしますか',`<div class="hero"><span>${jd(b.date)}</span><span class="big" style="font-size:34px">${esc(rng(b))}</span><span>${esc(nm(b.m))}さん</span></div><button class="b p" type="submit">${r.length>1?'この日だけ':''}キャンセルする</button>${r.length>1?`<button class="b o" type="button" id="ca">この日以降の${r.length}件をすべてキャンセル</button>`:''}<button class="b" type="button" data-a="close">戻る</button>`,async()=>{await put('bookings',id,{...b,st:'cancel'});done('キャンセルしました',b,1)});
+  const a=$('#ca');if(a)a.onclick=async()=>{a.disabled=true;try{for(const x of r)await put('bookings',x.id,{...x,st:'cancel'});done(r.length+'件をキャンセルしました',b,1)}catch{a.disabled=false}}}
+function leave(){const t=today(),b=on(t).find(x=>x.m===me&&!x.out),o=left(t).filter(x=>x.m!==me);if(!b)return;const e=o.map(end).sort().pop(),l=o.filter(x=>end(x)===e)[0];
+  dlg('先に帰る',`<p>このあと<b>${esc(nm(l.m))}さん（${esc(rng(l))}）</b>が最終退館になります。</p><label class="ck"><input type="checkbox" required>ループの状態を確認した</label><button class="b p" type="submit">退館を記録</button>`,async()=>{await put('bookings',b.id,{...b,out:now()});dlg('退館を記録しました',`<p>${esc(nm(l.m))}さんに戸締りを引き継ぎます。</p><button class="b" type="button" id="lc">Teams用の連絡文をコピー</button><button class="b" type="button" data-a="log" data-d="${t}">今日のトレーニングを記録</button><button class="b p" type="button" data-a="close">閉じる</button>`,null);$('#lc').onclick=()=>copy(`${nm(l.m)}さん\n先に帰りますので、最終の戸締りをお願いします。`)})}
+function final(){if(!my())return who(final);const t=today(),k=lockOf(t)||{},o=left(t).filter(x=>x.m!==me),c=cfg();
+  dlg('最終退館の記録',`${o.length&&!k.lastAt?`<div class="box y"><b>まだ退館していない予約が${o.length}件あります</b><span>${o.map(x=>esc(nm(x.m)+' '+rng(x))).join('、')}</span></div>`:''}<div>${c.checks.map((x,i)=>`<label class="ck"><input type="checkbox" required ${k.lastAt?'checked':''}>${esc(x)}</label>`).join('')}</div><label class="f">退館時刻<input type="time" id="ft" required value="${esc(k.lastAt||now())}"></label><label class="f">連絡事項（任意）<textarea id="fn" rows="2">${esc(k.note||'')}</textarea></label><button class="b p" type="submit">戸締り完了を記録</button>`,
+  async()=>{const at=$('#ft').value,note=$('#fn').value.trim();await put('locks',t,{...k,last:me,lastAt:at,note});for(const x of left(t).filter(x=>x.m===me))await put('bookings',x.id,{...x,out:at});shut();toast('最終退館を記録しました')})}
+function plan(){const t=today(),k=lockOf(t)||{};dlg('施錠予定を登録',`<p>利用者がいない日や、会議などで早めに施錠する日に登録します。予約画面に表示されます。</p><label class="f">施錠する時刻<input type="time" id="pt" required value="${esc(k.plan||'17:00')}"></label><button class="b p" type="submit">登録</button>${k.plan?'<button class="b o" type="button" id="pd">施錠予定を取り消す</button>':''}`,async()=>{const v=$('#pt').value;await put('locks',t,{...k,plan:v,planBy:me});const l=left(t).filter(b=>end(b)>v);shut();toast(l.length?`登録しました。${v}以降の予約が${l.length}件あります`:'施錠予定を登録しました')});
+  const p=$('#pd');if(p)p.onclick=async()=>{await put('locks',t,{...k,plan:'',planBy:''});shut()}}
+function medit(id){const m=id?mem(id):{name:'',role:'member',edu:'未確認',on:true};if(!mgr()&&id!==me){const n=S.bookings.filter(b=>b.m===id&&b.st!=='cancel'&&b.date<=today()).length;return dlg(esc(m.name),`<p>${ROLE[m.role||'member']}　直近90日の利用 ${n}回</p><p class="s">メンバー情報の変更は、運営・施錠担当・アプリ管理の人ができます。</p>`,null)}
+  const g=mgr();dlg(id?'メンバーの編集':'メンバーを追加',`<label class="f">名前<input id="mn" required value="${esc(m.name)}"></label><label class="f">ふりがな（検索用・任意）<input id="mk" value="${esc(m.kana||'')}"></label>${g?`<label class="f">役割<select id="mr">${Object.entries(ROLE).map(([k,v])=>`<option value="${k}" ${m.role===k?'selected':''}>${v}</option>`).join('')}</select></label><label class="f">利用説明<select id="me2">${EDU.map(v=>`<option ${m.edu===v?'selected':''}>${v}</option>`).join('')}</select></label><label class="f">状態<select id="mo"><option value="1">利用中</option><option value="" ${m.on===false?'selected':''}>休止（予約画面の一覧に出さない）</option></select></label>`:''}<button class="b p" type="submit">保存</button>${id&&g&&id!==me?'<button class="b o" type="button" id="mx">削除する</button>':''}`,
+  async()=>{const n=$('#mn').value.trim();if(!n)return;if(S.members.some(x=>x.id!==id&&x.name.replace(/\s/g,'')===n.replace(/\s/g,'')))return toast('同じ名前が登録されています');if(!id&&full())return;await put('members',id||uid(),{...m,name:n,kana:$('#mk').value.trim(),...(g?{role:$('#mr').value,edu:$('#me2').value,on:!!$('#mo').value}:{})});shut();toast('保存しました')});
+  const x=$('#mx');let c=0;if(x)x.onclick=async()=>{if(!c++){x.textContent='もう一度押すと削除します（元に戻せません）';return}await del('members',id);shut();toast('削除しました')}}
+function mbulk(){dlg('まとめて追加',`<p>名前を1行に1人ずつ貼り付けてください。登録済みの名前は飛ばします。</p><label class="f">名前の一覧<textarea id="mb" rows="9" required></textarea></label><button class="b p" type="submit">追加する</button>`,async()=>{const has=new Set(S.members.map(m=>m.name.replace(/\s/g,'')));let n=0,k=0;for(const l of $('#mb').value.split(/[\n,、]/)){const v=l.trim().replace(/[\s　]+/g,' ');if(!v)continue;const y=v.replace(/\s/g,'');if(has.has(y)){k++;continue}if(full()){shut();return}has.add(y);await put('members',uid(),{name:v,role:'member',edu:'未確認',on:true});n++}shut();toast(`${n}人を追加しました${k?`（登録済み ${k}人）`:''}`)})}
+function nedit(id){const n=S.notices.find(x=>x.id===id)||{title:'',body:'',from:today(),to:'',s:'',e:'',stop:false};dlg(id?'お知らせの編集':'お知らせを追加',`<label class="f">件名<input id="nt" required value="${esc(n.title)}"></label><label class="f">内容<textarea id="nb" rows="3">${esc(n.body)}</textarea></label><div class="two"><label class="f">開始日<input type="date" id="nf" required value="${esc(n.from)}"></label><label class="f">終了日<input type="date" id="no" value="${esc(n.to)}"></label><label class="f">開始時刻（任意）<input type="time" id="ns" value="${esc(n.s)}"></label><label class="f">終了時刻（任意）<input type="time" id="ne" value="${esc(n.e)}"></label></div><label class="ck"><input type="checkbox" id="nx" ${n.stop?'checked':''}>この期間は予約できないようにする</label><button class="b p" type="submit">保存</button>${id?'<button class="b o" type="button" id="nd">削除する</button>':''}`,async()=>{const o={title:$('#nt').value.trim(),body:$('#nb').value.trim(),from:$('#nf').value,to:$('#no').value,s:$('#ns').value,e:$('#ne').value,stop:$('#nx').checked};if(o.to&&o.to<o.from)return toast('終了日は開始日以降にしてください');await put('notices',id||uid(),o);const h=o.stop?S.bookings.filter(b=>b.st!=='cancel'&&b.date>=today()&&b.date>=o.from&&b.date<=(o.to||o.from)&&(!o.s||b.s<(o.e||'24')&&end(b)>o.s)).length:0;shut();toast(h?`保存しました。この期間に予約が${h}件あります`:'保存しました')});const d=$('#nd');if(d)d.onclick=async()=>{await del('notices',id);shut()}}
+function redit(id){const r=S.rules.find(x=>x.id===id)||{title:'',body:'',src:'',n:S.rules.length+1};dlg(id?'ルールの編集':'ルールを追加',`<label class="f">件名<input id="rt" required value="${esc(r.title)}"></label><label class="f">内容<textarea id="rb" rows="6" required>${esc(r.body)}</textarea></label><label class="f">出典・更新日<input id="rs" value="${esc(r.src)}"></label><button class="b p" type="submit">保存</button>${id?'<button class="b o" type="button" id="rd">削除する</button>':''}`,async()=>{await put('rules',id||uid(),{...r,title:$('#rt').value.trim(),body:$('#rb').value.trim(),src:$('#rs').value.trim()});shut();toast('保存しました')});const d=$('#rd');let c=0;if(d)d.onclick=async()=>{if(!c++){d.textContent='もう一度押すと削除します';return}await del('rules',id);shut()}}
+function cfgd(){const c=cfg();dlg('アプリの設定',`<label class="f">当日の予約の目安時刻<input type="time" id="cdl" required value="${esc(c.deadline)}"></label><label class="f">同時利用の人数の目安（空欄で設定なし）<input type="number" id="ccp" min="0" max="99" value="${c.cap||''}"></label><label class="f">メンバーの登録上限<input type="number" id="cmx" min="1" max="300" required value="${c.max}"></label><label class="f">最終退館のチェック項目（1行に1つ）<textarea id="cck" rows="8">${esc(c.checks.join('\n'))}</textarea></label><button class="b p" type="submit">保存</button>`,async()=>{await put('settings','app',{...c,deadline:$('#cdl').value,cap:+$('#ccp').value||0,max:Math.min(300,+$('#cmx').value||300),checks:$('#cck').value.split('\n').map(x=>x.trim()).filter(Boolean)});shut();toast('保存しました')})}
+
+
+/* トレーニング記録 */
+const PT={胸:['ベンチプレス','インクラインベンチプレス','ダンベルフライ','ディップス'],背中:['デッドリフト','ベントオーバーロウ','ラックプル','懸垂'],脚:['スクワット','フロントスクワット','ランジ','カーフレイズ'],肩:['ミリタリープレス','サイドレイズ','リアレイズ','アップライトロウ'],腕:['EZバーカール','ダンベルカール','フレンチプレス','ナローベンチプレス'],腹:['クランチ','レッグレイズ','プランク'],全身:['スナッチ','クリーン＆ジャーク','クリーン'],有酸素:['ランニング','バイク','縄跳び']};
+const PS=Object.keys(PT),logs=()=>(smp||S.logs.filter(l=>l.m===me)).slice().sort((a,b)=>b.date.localeCompare(a.date)||String(b.at).localeCompare(String(a.at)));
+const ago=d=>Math.round((D(today())-D(d))/864e5),agoT=d=>{const n=ago(d);return n<1?'今日':n===1?'昨日':n+'日前'};
+const cardio=p=>p==='有酸素',top=i=>Math.max(0,...i.sets.map(x=>+x[0]||0)),vol=l=>l.items.filter(i=>!cardio(i.p)).reduce((s,i)=>s+i.sets.reduce((a,x)=>a+(+x[0]||0)*(+x[1]||0),0),0);
+const setT=(i,x)=>cardio(i.p)?(x[0]||0)+'分':(+x[0]?x[0]+'kg×':'')+(x[1]||0)+'回';
+const num=n=>n.toLocaleString('ja-JP');
+function body(last){const f=p=>{const n=last[p]?ago(last[p]):99;return n<=3?'var(--field)':n<=7?'light-dark(#6f9df0,#2f66c4)':n<=14?'light-dark(#b5d0fa,#23508f)':'var(--tint)'};
+  const g=(p,h)=>`<g data-a="lp" data-k="${p}" fill="${f(p)}" ${lp===p?'stroke="var(--yel)" stroke-width="3"':'stroke="var(--line)"'}>${h}</g>`,n='fill="var(--line)"';
+  const limb=x=>g('腕',`<rect x="${x-39}" y="54" width="13" height="36" rx="6"/><rect x="${x+26}" y="54" width="13" height="36" rx="6"/><rect x="${x-43}" y="92" width="11" height="36" rx="5"/><rect x="${x+32}" y="92" width="11" height="36" rx="5"/>`)+g('肩',`<ellipse cx="${x-30}" cy="48" rx="12" ry="11"/><ellipse cx="${x+30}" cy="48" rx="12" ry="11"/>`)+`<circle cx="${x}" cy="17" r="13" ${n}/><rect x="${x-6}" y="28" width="12" height="11" ${n}/>`;
+  const leg=x=>g('脚',`<path d="M${x-21} 112h19v54q-9 6-17 0z"/><path d="M${x+21} 112h-19v54q9 6 17 0z"/><rect x="${x-18}" y="172" width="13" height="42" rx="6"/><rect x="${x+5}" y="172" width="13" height="42" rx="6"/>`);
+  return `<svg class="bd" viewBox="0 0 220 236" role="img" aria-label="部位ごとの実施状況">${limb(55)}${g('胸','<path d="M54 40H36q-5 12 0 24 10 6 18 0zM56 40h18q5 12 0 24-10 6-18 0z"/>')}${g('腹','<rect x="39" y="70" width="32" height="38" rx="7"/>')}${leg(55)}${limb(165)}${g('背中','<path d="M165 38q-12 2-22 4 0 30 8 66h28q8-36 8-66-10-2-22-4z"/>')}${leg(165)}<g fill="var(--sub)" font-size="13" text-anchor="middle"><text x="55" y="232">前</text><text x="165" y="232">後ろ</text></g></svg>`}
+function logView(){const L=logs(),last={},cnt={};L.forEach(l=>l.parts.forEach(p=>{last[p]??=l.date;if(ago(l.date)<30)cnt[p]=(cnt[p]||0)+1}));
+  if(logOk===false&&db&&!smp)return '<p>この画面では記録を保存できません。ページを開き直してください。</p>';
+  if(!L.length)return `<div class="hero"><span class="big" style="font-size:26px">最初の記録を残しましょう</span><span>部位を選ぶだけでも記録できます。種目・重量・回数も残せます。</span></div><div class="row"><button class="b p" data-a="log">記録する</button><button class="b" data-a="smp">見本を表示</button></div><p class="s">記録は自分だけが見られます。ランキングに参加した場合は、種目ごとの最高記録だけが公開されます。</p>`;
+  const mx=Math.max(1,...Object.values(cnt)),F=lp?L.filter(l=>l.parts.includes(lp)):L,ex={};
+  if(lp)F.forEach(l=>l.items.filter(i=>i.p===lp).forEach(i=>(ex[i.x]??=[]).push({d:l.date,i})));
+  return `${smp?'<div class="box y"><b>見本を表示しています</b><span class="s">架空の記録です。保存されません。</span><button class="b" data-a="smp">見本を終了</button></div>':''}<button class="b p" data-a="log">トレーニングを記録</button>
+  <div class="bp"><div>${body(last)}<p class="s" style="text-align:center">色が濃いほど最近（3日・7日・14日以内）</p></div><div class="li">${PS.map(p=>`<button data-a="lp" data-k="${p}" aria-pressed="${lp===p}"><b class="pn">${p}</b><span class="g"><span class="br"><i style="width:${(cnt[p]||0)/mx*100}%"></i></span></span><span class="pr">${last[p]?agoT(last[p])+`<br><span class="s">30日で${cnt[p]||0}回</span>`:'<span class="s">記録なし</span>'}</span></button>`).join('')}</div></div>
+  ${lp?`<div class="hd"><h3>${lp}の種目</h3><button class="b" data-a="lp" data-k="${lp}">絞り込みを解除</button></div><div class="li">${Object.entries(ex).map(([x,a])=>{const c=cardio(lp),v=a.slice(0,8).reverse(),m=Math.max(1,...v.map(o=>top(o.i))),b=Math.max(...a.map(o=>top(o.i)));return `<div><span class="g"><b>${esc(x)}</b><span class="s">前回 ${js(a[0].d)}　${a[0].i.sets.map(y=>esc(setT(a[0].i,y))).join('、')}</span><span>${b?`最高 <b>${b}${c?'分':'kg'}</b>`:'自重'}</span>${S.ranks.some(k=>k.x===x)?`<button class="lk" data-a="rgo" data-x="${esc(x)}">ランキングを見る</button>`:''}</span>${b&&v.length>1?`<span class="tr" role="img" aria-label="推移 ${v.map(o=>top(o.i)).join('、')}">${v.map(o=>`<i style="height:${top(o.i)/m*100}%"></i>`).join('')}</span>`:''}</div>`}).join('')||'<p class="s">種目の記録はありません</p>'}</div>`:''}
+  <div class="hd"><h3>${lp?lp+'の':''}履歴</h3><span class="s">${F.length}回</span></div><div class="li">${F.slice(0,ln).map(l=>`<button data-a="logv" data-id="${esc(l.id)}"><span class="g"><b>${js(l.date)}</b><span class="chips" style="gap:5px;margin:3px 0">${l.parts.map(p=>`<span class="tag">${esc(p)}</span>`).join('')}</span>${l.items.map(i=>`<span class="s">${esc(i.x)}　${i.sets.map(y=>esc(setT(i,y))).join('、')}</span>`).join('')}${l.note?`<span class="s">${esc(l.note)}</span>`:''}</span>${vol(l)?`<span class="pr"><span class="s">総重量</span><br><b>${num(vol(l))}kg</b></span>`:''}</button>`).join('')}</div>${F.length>ln?'<button class="b" data-a="more">さらに表示</button>':''}<p class="s">記録は自分だけが見られます。ランキングに参加した場合は、種目ごとの最高記録だけが公開されます。</p>`}
+function sample(){const R=[[1,['胸','腕'],[['胸','ベンチプレス',[[70,8],[70,8],[70,7]]],['腕','EZバーカール',[[25,10],[25,10]]]]],[3,['背中'],[['背中','デッドリフト',[[110,5],[110,5]]],['背中','懸垂',[[0,8],[0,6]]]]],[6,['脚'],[['脚','スクワット',[[90,8],[90,8],[90,6]]]]],[8,['胸','肩'],[['胸','ベンチプレス',[[67.5,8],[67.5,8]]],['肩','ミリタリープレス',[[40,8],[40,8]]]]],[12,['背中','腹'],[['背中','デッドリフト',[[105,5],[105,5]]],['腹','レッグレイズ',[[0,15],[0,15]]]]],[15,['胸'],[['胸','ベンチプレス',[[65,10],[65,8]]]]],[19,['脚','有酸素'],[['脚','スクワット',[[85,8],[85,8]]],['有酸素','ランニング',[[20,0]]]]],[22,['胸','腕'],[['胸','ベンチプレス',[[62.5,10],[62.5,9]]]]]];return R.map(([n,parts,it],k)=>({id:'s'+k,m:me,date:add(today(),-n),parts,items:it.map(([p,x,sets])=>({p,x,sets})),note:''}))}
+function logForm(id,d0){if(!my())return who(()=>logForm(id,d0));if(smp){smp=null;draw();if(id)id=null}
+  const src=id&&S.logs.find(l=>l.id===id),H=logs(),c=JSON.parse(JSON.stringify(src||{m:me,date:d0||(S.bookings.some(b=>b.m===me&&b.date===today())?today():S.bookings.filter(b=>b.m===me&&b.st!=='cancel'&&b.date<=today()).map(b=>b.date).sort().pop()||today()),parts:[],items:[],note:''}));
+  dlg(src?'記録を編集':'トレーニングを記録',`<label class="f">日付<input type="date" id="ld" required max="${today()}" value="${c.date}"></label>${!src&&H.length?`<button class="b" type="button" id="lr">前回（${js(H[0].date)}）と同じ内容を入れる</button>`:''}<div style="display:grid;gap:8px"><b class="s">鍛えた部位（複数選べます）</b><div class="chips" id="lps"></div></div><div id="lb" style="display:grid;gap:20px"></div><label class="f">メモ（任意）<textarea id="lnn" rows="2">${esc(c.note)}</textarea></label><button class="b p" type="submit">${src?'変更を保存':'記録する'}</button>${src?'<button class="b o" type="button" id="lx">この記録を削除</button>':''}`,
+  async()=>{if(!c.parts.length)return toast('鍛えた部位を選んでください');const o={m:me,date:$('#ld').value,parts:PS.filter(p=>c.parts.includes(p)),items:c.items.filter(i=>c.parts.includes(i.p)).map(i=>({p:i.p,x:i.x,sets:i.sets.map(x=>[+x[0]||0,+x[1]||0]).filter(x=>x[0]||x[1])})),note:$('#lnn').value.trim(),at:src?.at||new Date().toISOString()};const nid=id||uid();await put('logs',nid,o);await syncRank([...S.logs.filter(l=>l.id!==nid),{...o,id:nid}]);shut();tab='my';mv='log';lp='';draw();toast('記録しました')});
+  const pr=x=>H.filter(l=>l.id!==id).flatMap(l=>l.items).find(i=>i.x===x);
+  const ren=()=>{$('#lps').innerHTML=PS.map(p=>`<button type="button" data-v="${p}" aria-pressed="${c.parts.includes(p)}">${p}</button>`).join('');
+    $('#lb').innerHTML=PS.filter(p=>c.parts.includes(p)).map(p=>{const own=[...new Set(H.flatMap(l=>l.items).filter(i=>i.p===p).map(i=>i.x))],o=[...new Set([...own,...PT[p]])].filter(x=>!c.items.some(i=>i.p===p&&i.x===x)).slice(0,8);
+      return `<div class="pb"><h3>${p}</h3>${c.items.map((i,k)=>i.p!==p?'':`<div class="ex"><div class="xh"><b>${esc(i.x)}</b><button type="button" class="x" data-del="${k}" aria-label="${esc(i.x)}を外す">${ic('x')}</button></div>${pr(i.x)?`<span class="s">前回 ${pr(i.x).sets.map(y=>esc(setT(i,y))).join('、')}</span>`:''}${i.sets.map((x,j)=>`<div class="st"><span>${j+1}</span>${cardio(p)?`<label><input type="number" inputmode="decimal" min="0" step="any" data-s="${k},${j},0" value="${x[0]||''}" aria-label="時間（分）">分</label>`:`<label><input type="number" inputmode="decimal" min="0" step="any" data-s="${k},${j},0" value="${x[0]||''}" aria-label="重量（kg）">kg</label><label><input type="number" inputmode="numeric" min="0" data-s="${k},${j},1" value="${x[1]||''}" aria-label="回数">回</label>`}<button type="button" class="x" data-ds="${k},${j}" aria-label="${j+1}セット目を消す">${ic('x')}</button></div>`).join('')}<button type="button" class="b" data-as="${k}">セットを追加</button></div>`).join('')}<span class="s">種目を追加（任意）</span><div class="chips">${o.map(x=>`<button type="button" data-ax="${esc(x)}" data-p="${p}">${esc(x)}</button>`).join('')}</div><div class="two" style="grid-template-columns:1fr auto"><input id="cx-${PS.indexOf(p)}" placeholder="ほかの種目名" aria-label="${p}のほかの種目名" maxlength="30"><button type="button" class="b" data-cx="${p}">追加</button></div></div>`}).join('')};
+  const addx=(p,x)=>{if(x&&!c.items.some(i=>i.p===p&&i.x===x)){const o=pr(x);c.items.push({p,x,sets:o?.sets.length?JSON.parse(JSON.stringify(o.sets)):[['','']]});ren()}};
+  $('#lps').onclick=e=>{const p=e.target.dataset.v;if(!p)return;c.parts=c.parts.includes(p)?c.parts.filter(x=>x!==p):[...c.parts,p];ren()};
+  $('#lb').oninput=e=>{const v=e.target.dataset.s;if(v){const[a,b,n]=v.split(',').map(Number);c.items[a].sets[b][n]=e.target.value}};
+  $('#lb').onkeydown=e=>{if(e.key==='Enter'&&e.target.id.startsWith('cx-')){e.preventDefault();addx(PS[+e.target.id.slice(3)],e.target.value.trim())}};
+  $('#lb').onclick=e=>{const b=e.target.closest('button');if(!b)return;const o=b.dataset;if(o.ax)addx(o.p,o.ax);else if(o.cx)addx(o.cx,$('#cx-'+PS.indexOf(o.cx)).value.trim());else if(o.del){c.items.splice(+o.del,1);ren()}else if(o.as){const t=c.items[+o.as].sets;t.push([...(t[t.length-1]||['',''])]);ren()}else if(o.ds){const[a,j]=o.ds.split(',').map(Number);c.items[a].sets.splice(j,1);ren()}};
+  const lr=$('#lr');if(lr)lr.onclick=()=>{c.parts=[...H[0].parts];c.items=JSON.parse(JSON.stringify(H[0].items));ren()};
+  const lx=$('#lx');let k=0;if(lx)lx.onclick=async()=>{if(!k++){lx.textContent='もう一度押すと削除します（元に戻せません）';return}await del('logs',id);await syncRank(S.logs.filter(l=>l.id!==id));shut();toast('削除しました')};ren()}
+
+/* 種目別ランキング：参加した人の最高記録だけを共有する */
+const REP=['懸垂','ディップス','クランチ','レッグレイズ'],B3=['ベンチプレス','スクワット','デッドリフト'],BIG='ビッグ3合計',e1=(w,n)=>n<2?w:Math.round(w*(1+n/30)*10)/10;
+const unitOf=(i)=>cardio(i.p)?'分':REP.includes(i.x)?'回':i.sets.some(x=>+x[0])?'kg':'回';
+function bests(L){const o={},mo=today().slice(0,7),up=(t,k,v,c)=>{if(v>0&&(!t[k]||v>t[k][3]||(v===t[k][3]&&c[1]>t[k][1])))t[k]=[...c,v]};
+  L.filter(l=>l.m===me).forEach(l=>l.items.forEach(i=>{if(i.x==='プランク'||!i.sets.length)return;const u=unitOf(i),q=o[i.x+'|'+u]??={m:me,x:i.x,p:i.p,u,mo};i.sets.forEach(([w,n])=>{w=+w||0;n=+n||0;const c=[w,n,l.date],v=u==='kg'?(n?w:0):u==='回'?n:w,e=u==='kg'&&n&&n<=10?e1(w,n):0;up(q,'a',v,c);up(q,'e',e,c);if(l.date.slice(0,7)===mo){up(q,'ma',v,c);up(q,'me',e,c)}})}));
+  return Object.values(o).filter(q=>q.a)}
+async function syncRank(L){const now=my()?.rank?bests(L):[],old=S.ranks.filter(k=>k.m===me),key=q=>q.x+'|'+q.u;
+  for(const k of old)if(!now.some(q=>key(q)===key(k)))await del('ranks',k.id);
+  for(const q of now){const k=old.find(k=>key(k)===key(q)),o=k&&strip(k);if(!o||JSON.stringify(Object.entries(o).sort())!==JSON.stringify(Object.entries(q).sort()))await put('ranks',k?.id||uid(),q)}}
+const slot=k=>rp==='all'?(rm==='w'||k.u!=='kg'?k.a:k.e):k.mo===today().slice(0,7)?(rm==='w'||k.u!=='kg'?k.ma:k.me):null;
+function board(b){const ok=S.ranks.filter(k=>{const m=mem(k.m);return m?.rank&&m.on!==false});let R;
+  if(b===BIG){const g={};ok.filter(k=>k.u==='kg'&&B3.includes(k.x)&&slot(k)).forEach(k=>(g[k.m]??={})[k.x]=slot(k));R=Object.entries(g).filter(([,v])=>B3.every(x=>v[x])).map(([m,v])=>({m,v:Math.round(B3.reduce((s,x)=>s+v[x][3],0)*10)/10,s:'ベンチ '+v[B3[0]][3]+'・スクワット '+v[B3[1]][3]+'・デッド '+v[B3[2]][3],d:''}))}
+  else R=ok.filter(k=>k.x+'|'+k.u===b&&slot(k)).map(k=>{const t=slot(k);return{m:k.m,v:t[3],s:k.u==='kg'?`${t[0]}kg×${t[1]}回`:'',d:t[2]}});
+  R.sort((a,b)=>b.v-a.v||a.d.localeCompare(b.d)||nm(a.m).localeCompare(nm(b.m),'ja'));R.forEach((x,i)=>x.r=i&&x.v===R[i-1].v?R[i-1].r:i+1);return R}
+function rankView(){const jn=!!my().rank,c={};S.ranks.filter(k=>mem(k.m)?.rank).forEach(k=>{const b=k.x+'|'+k.u;c[b]=(c[b]||0)+1});
+  const bs=Object.keys(c).sort((a,b)=>c[b]-c[a]||a.localeCompare(b,'ja')),sv=[rp,rm];rp='all';rm='w';if(board(BIG).length)bs.unshift(BIG);[rp,rm]=sv;
+  const join=`<div class="box"><b>${jn?'ランキングに参加中':'ランキングに参加しますか'}</b><span class="s">公開されるのは、名前・種目・最高記録・その日付だけです。毎回の履歴やメモは公開されません。参加はいつでもやめられます。</span><button class="b" data-a="join">${jn?'参加をやめる':'参加する'}</button></div>`;
+  if(!bs.length)return join+`<div class="hero"><span class="big" style="font-size:26px">記録はまだありません</span><span>${jn?'トレーニングを記録すると、ここに順位が表示されます。':'参加した人が記録を付けると、種目ごとの順位が表示されます。'}</span></div>`;
+  if(!bs.includes(rx))rx=bs[0];const big=rx===BIG,u=big?'kg':rx.split('|')[1],R=board(rx),n=x=>x===BIG?x:x.split('|')[0]+(bs.filter(y=>y.split('|')[0]===x.split('|')[0]).length>1?`（${x.split('|')[1]}）`:''),mine=R.find(x=>x.m===me),ab=mine&&R.filter(x=>x.v>mine.v).pop();
+  const pod=[R[1],R[0],R[2]].map((x,i)=>x?`<div class="pd p${[2,1,3][i]} ${x.m===me?'mine':''}"><b>${esc(nm(x.m))}</b><span>${x.v}${u}</span><i>${x.r}位</i></div>`:'<div class="pd"></div>').join('');
+  return `<div class="chips rk">${bs.map(x=>`<button data-a="rx" data-x="${esc(x)}" aria-pressed="${rx===x}">${esc(n(x))}</button>`).join('')}</div>
+  <div class="row"><div class="seg" style="flex:1 1 150px"><button data-a="rp" data-k="all" aria-pressed="${rp==='all'}">全期間</button><button data-a="rp" data-k="mo" aria-pressed="${rp==='mo'}">今月</button></div>${u==='kg'?`<div class="seg" style="flex:1 1 190px"><button data-a="rm" data-k="w" aria-pressed="${rm==='w'}">最高重量</button><button data-a="rm" data-k="e" aria-pressed="${rm==='e'}">推定1RM</button></div>`:''}</div>
+  ${R.length?`<div class="pod">${pod}</div>${mine?`<div class="box"><b>あなたは${R.length}人中 ${mine.r}位</b><span>${ab?`${ab.r}位の${esc(nm(ab.m))}さんまで あと${Math.round((ab.v-mine.v)*10)/10}${u}`:'現在トップです'}</span></div>`:''}
+  <div class="li">${R.filter((x,i)=>i<50||x.m===me).map(x=>`<div class="${x.m===me?'mi':''}"><b class="rn">${x.r}</b><span class="g"><b>${esc(nm(x.m))}</b><span class="s">${[x.s,x.d&&js(x.d)].filter(Boolean).join('　')}</span></span><b>${x.v}${u}</b></div>`).join('')}</div>`:'<p class="none">今月の記録はまだありません</p>'}
+  <p class="s">記録は自己申告です。${u==='kg'?`推定1RMは、10回以下のセットから「重量×（1＋回数÷30）」で計算した目安です。`:''}${big?'3種目すべての記録がある人を表示しています。':''}無理な重量は避け、高重量のときは補助者をつけてください。</p>${join}`}
+
+const A={rx:o=>{const l=$('.rk').scrollLeft;rx=o.x;draw();$('.rk').scrollLeft=l},rp:o=>{rp=o.k;draw()},rm:o=>{rm=o.k;draw()},rgo:o=>{rx=(S.ranks.find(k=>k.x===o.x)||{x:o.x,u:'kg'});rx=rx.x+'|'+rx.u;mv='rank';draw();scrollTo(0,0)},join:async()=>{const v=!my().rank;smp=null;await put('members',me,{...my(),rank:v});const m=my();if(!!m.rank!==v)S.members=S.members.map(x=>x.id===me?{...x,rank:v}:x);await syncRank(S.logs);draw();toast(v?'ランキングに参加しました':'参加をやめ、公開した記録を削除しました')},ob:o=>obOpen(+o.k),nt:()=>ob.push==='ok'?dlg('通知の種類',`<div>${ntRows()}</div><button class="b p" type="button" data-a="close">閉じる</button>`,null):obOpen(2),replay:async()=>{await window.__open();obOpen(0)},mv:o=>{mv=o.k;draw()},lp:o=>{lp=lp===o.k?'':o.k;ln=10;draw()},log:o=>logForm(null,o.d),logv:o=>smp?toast('見本の記録は編集できません'):logForm(o.id),more:()=>{ln+=20;draw()},smp:()=>{smp=smp?null:sample();lp='';draw()},tab:o=>{tab=o.k;draw();scrollTo(0,0)},day:o=>{day=o.d;draw()},new:()=>bform(),open:o=>open1(o.id),cancel:o=>cancel(o.id),close:shut,who:()=>who(),iam:o=>iam(o.id),leave,final,plan,flt:o=>{flt=o.k;draw()},medit:o=>medit(o.id),mbulk,nedit:o=>nedit(o.id),redit:o=>redit(o.id),cfg:cfgd};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&A[b.dataset.a])A[b.dataset.a](b.dataset)});
+$('#me').onclick=()=>ready&&who();
+document.addEventListener('input',e=>{if(e.target.id==='mq'){q=e.target.value;$('#ml').innerHTML=ml()}});
+document.addEventListener('change',e=>{if(e.target.id==='pick'&&e.target.value){day=e.target.value;sx=0;draw()}});
+/* 横に引っ張ったとき、画面全体が動かないようにする（iPhone対策） */
+let tx=0,ty=0,ts=null,tk=0;
+document.addEventListener('touchstart',e=>{const t=e.touches[0];tx=t.clientX;ty=t.clientY;tk=0;ts=e.target.closest?.('.days,.rk')},{passive:true});
+document.addEventListener('touchmove',e=>{if(e.touches.length>1||!e.cancelable)return;const t=e.touches[0],dx=t.clientX-tx,dy=t.clientY-ty;
+  if(!tk){if(Math.abs(dx)<=Math.abs(dy))tk=2;else{const free=ts&&(dx>0?ts.scrollLeft>0:ts.scrollLeft<ts.scrollWidth-ts.clientWidth-1);tk=free?2:1}}
+  if(tk===1)e.preventDefault()},{passive:false});
+addEventListener('scroll',()=>{if(scrollX)scrollTo(0,scrollY)},{passive:true});
+const typing=()=>['mq','pick'].includes(document.activeElement?.id);
+const refresh=()=>{if(document.activeElement?.id==='mq'){$('#ml').innerHTML=ml();stripDays()}else draw()};
+let cur=today();setInterval(()=>{if(today()!==cur){if(day===cur)day=today();cur=today()}if(ready&&!$('#dlg').open&&!typing()&&['book','lock'].includes(tab))draw()},60000);
+draw();
+
+const KEY='gym-demo-v2',T0=today();
+const NM='青空 一郎,白浜 健,緑川 翔,赤峰 大和,黒瀬 蓮,金城 樹,銀林 湊,星野原 優,月岡 楓,海老沢 葵,山吹 陽菜,川霧 結,森園 匠,風間野 凛,雪村 蒼,花巻 直人,岩清水 亮,竹ノ内 誠,桜庭 美咲,松風 悠真'.split(',');
+function seed(){const id=i=>'d'+i;S.members=NM.map((n,i)=>({id:id(i),name:n,role:['admin','manager','lock','lock'][i]||'member',edu:i%4===3?'未確認':'済',on:i!==19}));
+  const P=[[1,'17:00','19:00'],[2,'17:30','18:30'],[4,'17:30','18:30'],[5,'18:00','20:00'],[6,'17:15','18:15'],[7,'17:30','19:00'],[8,'19:00','20:00'],[9,'17:30','18:30'],[10,'17:00','18:00'],[12,'17:30','18:30'],[14,'18:30','20:00']];S.bookings=[];S.locks=[];
+  for(let n=-28;n<=7;n++){const d=add(T0,n);if(weekend(d)&&n)continue;const k=n>0?Math.max(1,5-n):4;for(let j=0;j<k;j++){const[m,s,e]=P[(j*3+n+56)%P.length];S.bookings.push({id:'b'+n+'-'+j,m:id(m),date:d,s,e,st:'on'})}
+    if([-27,-22,-20,-15,-13,-8,-6,-1].includes(n))S.bookings.push({id:'m'+n,m:'d0',date:d,s:'17:30',e:'18:30',st:'on'});
+    if(n<0){const l=on(d).sort((a,b)=>b.e.localeCompare(a.e))[0];S.locks.push({id:d,last:l.m,lastAt:l.e,note:''})}}
+  let w=add(T0,9);while(weekend(w))w=add(w,1);
+  S.notices=[{id:'n1',title:'照明の点検（例）',body:'点検のため、夕方まで使用できません。',from:w,to:w,s:'09:00',e:'17:00',stop:true}];
+  S.rules=[['利用の連絡','開始・終了の予定時刻を、当日16時ごろまでに登録します。'],['退館と戸締り','最後に帰る人が戸締りをします。先に帰る人も、退館前に施錠の状態を確認します。'],['土日・休日の利用','事前の申請が必要です。'],['器具の使い方','プレートは使用後にラックへ戻します。\nデッドリフトは専用のマットを使います。']].map(([title,body],i)=>({id:'r'+i,n:i+1,title,body,src:'デモ用の文章'}));
+  S.settings=[{id:'app',deadline:'16:00',cap:0,max:300,checks:['自分以外に残っている人がいない','出入口を施錠した','シャッターが閉まっている','警備をかけた','鍵を返却した']}];
+  me='d0';S.logs=sample().map(l=>({...l,at:l.date}));
+  const W=[['ベンチプレス','胸',[0,95,60,110,82.5,35,75,100,40,67.5,45,87.5,120,72.5,90,62.5]],['スクワット','脚',[0,130,85,150,110,55,95,140,65,90,70,120,160,0,125,0]],['デッドリフト','背中',[0,150,100,180,130,70,120,165,80,0,90,140,190,125,145,0]],['ミリタリープレス','肩',[0,60,35,65,0,0,45,62.5,0,42.5,0,50,70]],['クリーン＆ジャーク','全身',[0,85,0,100,0,40,0,90,0,0,0,0,105]],['スナッチ','全身',[0,65,0,80,0,30,0,70,0,0,0,0,82.5]]],mo=T0.slice(0,7),pv=add(mo+'-01',-9);
+  S.ranks=[];S.members.forEach((x,i)=>x.rank=i<16);W.forEach(([x,p,a],j)=>a.forEach((w,i)=>{if(!w)return;const n=[5,3,1,8,2][(i+j)%5],now=(i+j)%3>0,c=(w,n,d)=>[w,n,d,w],g=(w,n,d)=>[w,n,d,e1(w,n)],d=now?mo+'-01':pv;S.ranks.push({id:'k'+j+'-'+i,m:id(i),x,p,u:'kg',mo,a:c(w,n,d),e:g(w,n,d),...(now?{ma:c(w,n,d),me:g(w,n,d)}:{})})}));
+  [[1,12],[2,6],[3,15],[6,9],[9,18],[12,14]].forEach(([i,n])=>S.ranks.push({id:'h'+i,m:id(i),x:'懸垂',p:'背中',u:'回',mo,a:[0,n,mo+'-01',n],ma:[0,n,mo+'-01',n]}));
+  bests(S.logs).forEach((q,i)=>S.ranks.push({id:'me'+i,...q}))}
+const keep=()=>{try{localStorage.setItem(KEY,JSON.stringify({S,me}))}catch{}};
+try{const o=JSON.parse(localStorage.getItem(KEY));if(!o?.S?.members?.length)throw 0;Object.assign(S,o.S);if(!S.ranks.length)throw 0;me=o.me}catch{seed()}
+const put0=put,del0=del;put=async(...a)=>{await put0(...a);keep()};del=async(...a)=>{await del0(...a);keep()};
+$('#msg').innerHTML='<div class="w dm"><span>デモ版：名前と予約は架空です。入力はこの端末だけに残ります。</span><button id="rs">最初に戻す</button></div>';
+$('#rs').onclick=async()=>{await window.__open();seed();ob={done:false,home:'',push:'',nt:{start:1,last:1,lock:1,news:1}};saveOb();keep();day=today();lp='';mv='res';tab='book';draw();scrollTo(0,0);obOpen(0)};
+ready=true;draw();start();
+
+}
+</script>
+</body>
+</html>
